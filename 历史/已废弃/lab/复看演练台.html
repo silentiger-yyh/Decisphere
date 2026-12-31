@@ -1,0 +1,1878 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none';">
+<title>择境 · 购房决策</title>
+<style>
+:root{--pine:#123a3b;--ink:#203a3a;--sea:#076d5c;--bg:#f6f7f4;--paper:#fff;--dim:#566c69;--line:#d8e2de;--wash:#e9f5ef;--rust:#a44a1a;--light:#fcf0e3;--subtle:#f1f4f2;--serif:"Noto Serif SC","Songti SC","SimSun",serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}button,input,select,textarea{font:inherit;color:inherit;accent-color:var(--sea)}button,select{cursor:pointer}button,select,input:not([type=range]),textarea{border:1px solid #c6d6d0;border-radius:8px;background:var(--paper);padding:8px 13px;min-height:40px}button{font-weight:600;font-size:14px;transition:background .15s}button:hover{background:var(--subtle)}button[disabled]{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #df895c;outline-offset:3px}button.prime{background:var(--sea);color:white;border-color:var(--sea)}button.prime:hover{background:#025548}h1,h2,h3,p{margin:0}h1{font-family:var(--serif);font-size:clamp(26px,3vw,37px);line-height:1.45;font-weight:680;letter-spacing:.01em}h2{font-size:18px;font-weight:650}h3{font-size:15px}small,.small{font-size:13px;line-height:1.65;color:var(--dim)}button.sub{padding:4px 10px;min-height:33px;color:var(--sea);font-size:13px}a{color:var(--sea)}[hidden]{display:none!important}
+.wrap{max-width:1304px;padding:0 42px;margin:auto}.flex{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.across{justify-content:space-between}
+header{background:var(--pine);color:#f8fffd;padding:15px 0}header .logo{display:flex;align-items:center;gap:11px}header b{font-family:var(--serif);font-size:24px;letter-spacing:3px}header .eng{font-size:11px;letter-spacing:2px;font-weight:600;color:#c5e7dc}header .scope{color:#aed7cd;border-left:1px solid #648380;padding-left:16px;margin-left:8px;font-size:14px}header button,header select{background:#214849;border:1px solid #517370;color:white;font-size:14px}header button:hover{background:#295354}header option{color:var(--ink);background:white}main{padding-top:28px!important;padding-bottom:38px!important}.intro{margin-bottom:20px}.intro p{margin-top:6px}.eyebrow{font-size:12px;font-weight:600;letter-spacing:1px;margin-bottom:6px;color:var(--sea)}
+.switch{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);background:#eaf0ec;padding:3px;border-radius:11px;gap:2px}.switch button{border:0;background:transparent;color:var(--dim);font-size:13px;line-height:1.4;min-height:44px;padding:4px 16px}.switch button[aria-pressed=true]{box-shadow:0 1px 4px #193f3d20;background:white;color:var(--sea)}.switch button span{display:block;font-weight:450;font-size:12px;margin-bottom:2px}
+.surface{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 4px #0c302f03;min-width:0}
+#guide{padding:13px 18px;margin-bottom:14px;background:#faf6ee;border-left:3px solid var(--rust);font-size:14px}
+#filters{padding:16px 22px 12px;margin-bottom:18px}.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:34px}.sliders label{min-width:0;display:block}.sliders .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:550;font-size:14px}.top output{font-size:18px;color:var(--sea);font-weight:650}.sliders input{width:100%;margin:10px 0 6px;height:16px;display:block;cursor:pointer}.scale{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}.under{border-top:1px solid var(--line);margin-top:14px;padding-top:11px}.under button[aria-pressed=true]{border-color:var(--sea);background:var(--wash)}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(350px,1fr);gap:18px;align-items:start}.board{overflow:hidden}.pad{padding:20px 22px}.board .headline{background:#e6f2ed;padding:19px 22px 17px;border-bottom:1px solid #d2e4dd}.headline h2{color:#114e44;font-size:21px;line-height:1.55;font-family:var(--serif);margin-bottom:5px}.headline p{font-size:14px;color:#365853;line-height:1.75}.board .caption{padding:17px 22px 9px;gap:5px}.tag{display:inline-block;white-space:nowrap;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600;background:var(--subtle);color:#526866}.go{background:var(--wash);color:#086452}.warn{background:var(--light);color:var(--rust)}
+#list{padding:0 12px 10px}.home{display:grid;grid-template-columns:minmax(102px,1fr) 78px 80px 59px minmax(110px,1.2fr);align-items:center;gap:8px;padding:12px 10px;width:100%;text-align:left;min-width:0;border:1px solid transparent}.home:not(.labels){background:white;min-height:69px;font-weight:500;border-top-color:#e5ebe9;border-radius:0}.home:not(.labels):hover{background:#f4f8f5}.home[aria-pressed=true]:not(.labels){background:#f0f8f5;border-color:#80b9ab;border-radius:9px}.labels{font-size:12px;color:var(--dim);padding-block:6px}.home b{font-size:15px;word-break:break-word}.home .sid{font-size:12px;font-weight:500;color:var(--dim);display:block}.home .reason{font-size:12px;line-height:1.4;display:block;color:var(--dim);margin-top:4px}.home .v{white-space:nowrap}.score{font-weight:650;color:var(--sea)}.footnote{border-top:1px solid var(--line);padding:13px 22px;background:#f9fbfa}.empty{padding:26px 12px 30px;line-height:1.8;color:var(--dim);font-size:14px}.log{margin-top:16px}.log textarea{display:block;width:100%;resize:vertical;min-height:82px;margin-top:10px;font-size:14px}.log select{font-size:14px}.log p{margin-top:7px}
+#info .banner{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px}#info h2{font-size:21px;font-family:var(--serif)}.evidence{padding:10px 0;border-top:1px dashed #dce5e0;overflow-wrap:anywhere}.evidence p{font-size:14px;margin-top:5px;color:#264c48}.evidence small{font-size:12px}.evidence b{font-size:13px;color:var(--sea);padding-right:3px}.evidence.old p{color:#657976}.evidence:first-of-type{border:0}.choice{font-size:14px;background:#f0f6f3;border-radius:8px;padding:11px 13px;margin:14px 0}.choice.amber{background:#fcf3e8}.hint{color:var(--rust);font-weight:550;font-size:14px}
+.line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0}.line b{font-weight:600;text-align:right}.reasonblock{background:#f6f8f6;padding:11px 13px;border-radius:7px;margin-top:9px;font-size:13px}.sum{margin:12px 0 6px;display:flex;align-items:center;gap:5px}.sum span{height:7px}.seg{background:#097568}.seg:nth-child(2){background:#dc8842}.seg:nth-child(3){background:#879fbd}
+details{margin-top:9px}summary{cursor:pointer;color:var(--sea);font-weight:600;font-size:14px;padding:9px 0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bottom{margin-top:18px}.bottom p{margin-top:6px}
+dialog{border:1px solid var(--line);color:var(--ink);border-radius:16px;width:min(570px,94%);max-height:90vh;padding:22px}dialog::backdrop{background:#09282965}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:14px 0}dialog label{font-size:14px}dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:4px}dialog form{margin-top:10px}dialog textarea{resize:vertical}.full{grid-column:1/-1}#err{color:#a53d13;min-height:22px}.print-only{display:none}
+@media(max-width:1100px){.wrap{padding-inline:22px}.grid{grid-template-columns:minmax(0,1.4fr) minmax(320px,1fr)}.home{grid-template-columns:minmax(90px,1fr) 68px 64px 43px minmax(90px,1fr);gap:6px}.pad{padding:18px}}
+@media(max-width:940px){.grid{grid-template-columns:1fr}.wrap{max-width:785px}.left{display:contents}.board{order:1}#info{order:2}.log{order:3;margin-top:0}.intro{align-items:flex-start;gap:14px}.sliders{gap:17px}.home{grid-template-columns:minmax(105px,1fr) 80px 80px 50px minmax(118px,1.2fr)}}
+@media(max-width:630px){.wrap{padding-inline:13px}header .scope{display:none}header .eng{font-size:10px;letter-spacing:1.1px}header .wrap{gap:9px}header{padding:12px 0}header select{max-width:175px}header button,header select{font-size:13px;padding:6px 10px}header .logo{gap:7px}header b{font-size:22px}main{padding-top:19px!important}.intro{margin-bottom:13px}.switch{display:flex;width:100%}.switch button{flex:1;padding:7px 4px}.sliders{grid-template-columns:1fr;gap:12px}.sliders input{margin:4px 0 0;height:22px}.sliders .top{font-size:13px}.scale{display:none}.under{padding-top:10px}.under .small{width:100%}.under button.sub{font-size:12px;padding:6px 8px;min-height:40px}#filters{padding:15px 15px 12px;margin-bottom:13px}.home{grid-template-columns:1fr 1fr 1fr;gap:5px;padding:11px 8px}.home span:first-child{grid-area:1/1/2/3}.home span:last-child{grid-area:1/3/2/4;text-align:right}.home span.sid{display:inline;margin-left:5px}.home span.v{grid-row:2;font-size:13px}.home .v.score{text-align:right}.home.labels{display:none}.home span.reason{font-size:11px}.board .caption,.board .headline,.pad,.footnote{padding:14px 15px}.board .caption{padding-bottom:6px}.headline h2{font-size:19px}.grid{gap:13px}.log textarea,dialog input,dialog textarea{font-size:16px}dialog{padding:15px}.fields{gap:8px}.bottom{margin-top:13px}}
+@media print{.wrap{padding:0}body{background:white;font-size:12px}header{background:white;color:#143c37}.eng,header .scope{color:#374f49!important}header .wrap>div:last-child,.switch,button:not(.home),input[type=range],.scale,.under,.bottom,dialog,.eyebrow{display:none!important}main{padding-top:0!important}.grid{display:block}.pad{break-inside:avoid;box-shadow:none}.board,.log{margin-bottom:12px}.board .headline{background:white}.print-only{display:block}.sliders output{font-size:14px}.home{min-height:auto!important;padding-block:6px}.evidence{break-inside:avoid}}
+.headline #change{color:#075448;font-weight:600;margin-top:5px}.home b,.home .sid,.line b,.banner h2,.banner small,.city-item button,.storage,#criteriaHint{overflow-wrap:anywhere;min-width:0}#wlabel .top output{white-space:nowrap}
+@media(max-width:630px){#wlabel .scale{display:flex;margin-top:2px}.home .reason{font-size:12px}.home .v{white-space:normal}.home .sid{font-size:11px}#wlabel .top{font-size:13px}}
+/* 意向城市 */
+#cityBar{gap:10px}.city-label{display:flex;gap:9px;align-items:center;color:var(--sea);font-size:14px;font-weight:600}
+.city-label svg{flex-shrink:0}.city-label span{white-space:nowrap}
+#citySelect{color:var(--pine);font-size:16px;font-weight:650;min-width:148px;max-width:230px}
+#cityBar button{color:var(--sea);min-height:44px}
+#cityTitle,#lead,#eheading,.city-summary,#change,#delta,#cityNotice,.sid,.city-name{overflow-wrap:anywhere}
+.intro>div:first-child{min-width:0;flex:1 1 400px}.compactUnit{display:none}#defaultText,.intro .small,.city-editor h2,.city-editor p,#criteriaHint{overflow-wrap:anywhere;max-width:100%}
+#cityFields .criteria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:13px 0}
+#cityFields .criteria label{border-radius:10px;background:#f6f9f7;padding:10px 14px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px}
+.measure{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:13px}
+#cityFields .measure input{font-size:17px;font-weight:600;text-align:right;color:var(--sea);padding:4px 6px;width:92px;min-height:37px;line-height:1.4}
+#cityFields .measure input:invalid{border-color:var(--rust)}.criteria label:first-child .measure input{width:111px!important}
+#areaRow{display:flex;gap:14px;align-items:baseline}#areaRow>span{flex:none;font-size:13px;color:var(--dim)}
+#areas{display:flex;flex-wrap:wrap;gap:5px}
+#areas button{min-height:32px;line-height:1.5;border-radius:7px;padding:5px 9px;font-size:13px;font-weight:500;border:1px solid transparent;overflow-wrap:anywhere}
+#areas button[aria-pressed=true]{background:var(--wash);color:#075949;border-color:#b1d5c7;font-weight:650}
+#areas button:hover{border-color:#8dbdb1}.storage{font-size:13px;color:var(--dim);gap:6px}
+.storage input{margin:0;min-height:auto!important;width:16px;height:16px}.storage label{cursor:pointer}
+#cityNotice{margin-top:8px;font-size:14px;color:var(--rust)}#cityNotice:empty{display:none}
+#cityTools{gap:7px}#cityTools button{padding:6px 11px;min-height:38px;font-size:13px}
+#cityTools .plain{background:transparent;border:0;color:var(--dim)}
+.city-hero{margin:2px 10px 8px;border-radius:11px;background:linear-gradient(180deg,#fcfdfa,#f1f7f4);overflow:hidden}
+.city-hero svg{display:block;width:100%;height:auto}
+.step{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.step b{display:block;font-size:14px;margin-bottom:3px}
+.step span{width:29px;height:29px;border-radius:50%;background:var(--wash);font-size:13px;display:grid;place-items:center;color:var(--sea);font-weight:650}
+.intro-how h2{margin-bottom:12px}.intro-how button{margin-top:9px}
+#cityDialog{width:min(470px,94%)}#cityDialog p{margin-top:7px}#cityError{min-height:25px;color:var(--rust);font-size:14px}
+#cityDialog form{margin:17px 0}.city-item{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+.city-item .remove-city{border:0;color:var(--rust)}#cityName{font-size:16px}
+#editor.city-editor{width:min(625px,94%)}.city-editor .fields{gap:11px 14px}.fields>*{min-width:0}
+#editor .triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#editor .checkline{display:flex;align-items:center;gap:8px}#editor .checkline input{width:17px;min-height:0;height:17px;margin:0}
+#fields details{margin-top:0}#fields details .fields{margin:4px 0}
+@media(max-width:1100px){#cityFields .criteria{gap:9px}#cityFields .criteria label{padding:9px;font-size:13px}}
+@media(max-width:940px){.intro>div:first-child{flex-basis:100%}#cityFields .criteria label{display:block}.measure{justify-content:space-between;margin-top:5px}#cityFields .criteria .measure input{width:70%!important}}
+@media(max-width:630px){
+#cityBar{width:100%;gap:7px}.city-label{flex:1;min-width:0;gap:6px;font-size:13px}.city-label svg{width:16px}
+#citySelect{min-width:0;flex:1;max-width:none;padding:6px 5px;font-size:15px}
+#cityBar button{font-size:13px;padding:6px 9px;min-height:40px}
+#cityFields .criteria{gap:6px;margin:11px 0 12px}#cityFields .criteria label{padding:0;background:white;color:var(--dim);font-size:12px}
+#cityFields .criteria .measure input{width:100%!important;padding:6px 5px;font-size:16px;min-width:0;text-align:center}
+#cityFields .criteria .measure{gap:0}#cityFields .measure span{display:none}.compactUnit{display:inline}
+#areaRow{display:block}#areaRow>span{display:block;margin-bottom:5px;font-size:12px}#areas{gap:4px}
+#areas button{font-size:12px;padding:5px 7px;min-height:33px;background:#f6f9f7}
+#areas button[aria-pressed=true]{background:var(--wash)}
+#cityTools{justify-content:space-between;margin:4px 0 6px}#cityTools .prime{order:-1}#cityTools .plain{padding-inline:4px}#cityTools .plain:disabled{display:none}
+.city-tools-wide{width:100%}header .wrap>div:last-child{flex:1 1 auto;justify-content:space-between}header #mode{flex:1;max-width:none;min-width:0}
+#editor .triple{gap:7px}#editor .triple label{font-size:12px}#editor input,#editor select{padding-inline:6px;font-size:16px;min-width:0}
+.city-editor .fields{gap:9px}#editor textarea{padding:6px 8px}#editor input[type=date]{width:100%;min-width:0}
+.city-hero{margin:0 3px 3px}.step{padding:10px 0}.storage{font-size:12px}
+}
+@media print{#cityBar,.storage,#cityTools,#cityNotice,.city-hero,.intro-how,#areaRow{display:none!important}.under{display:flex!important}#cityFields .criteria label{padding:0;background:transparent}.measure input{border:none!important}}
+/* 购房项目。保留原演练布局，个人资料与比较共用导航。 */
+#projectNav{margin-bottom:20px}
+.navline{border-bottom:1px solid #cad9d3;gap:8px 20px}
+.navline nav{gap:23px}
+.navline nav button{padding:7px 1px 10px;border:none;background:none;border-radius:0;border-bottom:3px solid transparent;color:var(--dim);font-size:16px}
+.navline nav button[aria-pressed=true]{border-color:var(--sea);color:var(--sea)}
+.navline nav button:hover{color:var(--sea)}
+.navline nav span{font-size:12px;border-radius:5px;color:var(--dim);background:#e9eeeb;display:inline-block;padding:0 6px;font-weight:500;vertical-align:2px}
+.navline nav button[aria-pressed=true] span{color:var(--sea);background:#d6ebe2}
+.navline .storage{margin-bottom:8px}
+#cityNotice{color:var(--sea);overflow-wrap:anywhere}#cityNotice.warning{color:var(--rust)}
+#library{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:20px;align-items:start}
+.research-main,.research-side{min-width:0;display:grid;gap:18px}
+#library :is(input,select,textarea),#projectNav button{max-width:100%;min-width:0}
+#library .pad{padding:21px 24px}#library h2,#placesDialog h2,#editMaterial h2,#labelsDialog h2{font-size:20px;font-family:var(--serif)}
+#capture{background:linear-gradient(145deg,#fbfdfb,#fff 74%);border-color:#b6d2c9}
+#captureQuote{display:block;width:100%;min-height:96px;resize:vertical;padding:12px 14px;margin:14px 0;border-color:#b4cdc4;font-size:15px}
+.meta-fields{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(130px,1fr);gap:8px 14px}
+.meta-fields label,.fields label,#materialForm label{font-size:14px;min-width:0}
+.meta-fields input,.meta-fields select,#captureMore input,#captureMore select{display:block;margin-top:4px;min-width:0;width:100%;font-size:14px}
+#captureMore{margin-top:3px}.meta-fields .tagInput input{padding-inline:11px}
+#capture .submitRow{border-top:1px solid var(--line);margin-top:6px;padding-top:13px}
+#capture .prime{padding-inline:25px}
+#moreInfo{margin-top:0;width:100%}#moreInfo summary{font-weight:500;font-size:13px;display:list-item;width:fit-content}
+.formError,.dangerText,.sub.dangerText{color:#9b421e}
+.formError:not(:empty){margin-top:8px;font-size:14px}
+.near-group,.routeInput{border:0;padding:0;min-width:0;margin:2px 0}
+.near-group legend,.routeInput legend{padding:0;margin:0 0 5px;font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.near-option{position:relative;cursor:pointer;min-width:0;max-width:100%}
+.meta-fields .near-option input[type=checkbox]{position:absolute;width:1px;height:1px;min-height:0!important;opacity:0;padding:0;margin:0}
+.near-option span{display:block;line-height:1.4;font-size:13px;padding:7px 10px;border:1px solid #bbccc6;border-radius:7px;background:white;overflow-wrap:anywhere}
+.near-option input:checked+span{border-color:var(--sea);background:var(--wash);color:#085548}
+.near-option input:checked+span:before{content:"✓ ";font-weight:bold}
+.near-option input:focus-visible+span{outline:3px solid #df895c;outline-offset:3px}
+.queryRow{display:grid;grid-template-columns:minmax(110px,1.8fr) minmax(112px,1fr) minmax(112px,1fr);gap:9px;margin:14px 0 9px}
+.archive select,.archive input[type=search]{font-size:14px;min-height:37px;padding:6px 9px;min-width:0;max-width:100%;width:100%}
+.archive #libraryOrder,.archive #extraQuery select{width:auto;max-width:180px;font-size:13px;min-height:33px;padding:4px 8px}
+#extraQuery{margin-bottom:12px}
+#libraryList{margin-top:14px}
+.libraryBlank{color:var(--dim);text-align:center;font-size:14px;padding:5px 0}
+.libraryBlank .city-hero{margin:0 auto 12px;width:100%;max-width:580px}
+.material{border-top:1px solid var(--line);padding:16px 0 15px;position:relative}
+.material:last-child{padding-bottom:2px}
+.material p,#materialContent p,.proximity,.place-stat,.placeEdit,#editHeading,.routeLine,#placePreview,.home span,.m-source,.longNote,.intro-how,.nearLabel{overflow-wrap:anywhere}
+.material p,#materialContent p{font-size:15px;line-height:1.8;white-space:pre-wrap}
+.material p{margin:6px 0}
+.material.priority:before{position:absolute;content:"";left:-24px;top:18px;height:34px;width:3px;background:var(--sea);border-radius:0 3px 3px 0}
+.material .m-source{max-width:calc(100% - 60px);font-size:13px;gap:6px 10px}
+.material .m-source b{font-weight:600;min-width:0}.material .m-source small{font-size:12px}
+.chips,.tagPreview{gap:6px;margin-top:6px}
+.tagPreview:empty{display:none}
+.chip,.quietBtn{font-size:13px;line-height:1.5;min-height:28px;padding:4px 9px;font-weight:500;max-width:100%;overflow-wrap:anywhere}
+.chip{background:#eff4f2;color:#315e54;border-radius:6px;border:0}
+button.chip:hover{background:#ddede4}
+.chip.linked{color:#3e5f87;background:#eef3f9}
+.quietBtn{background:transparent;color:var(--sea);border:0;}
+.quietBtn.dangerText{color:var(--rust)}
+.proximity,.nearLabel{color:var(--sea)!important;font-size:13px;margin:5px 0}
+.check-verified{color:#05604c;background:#dff2e9}
+.check-pending{color:#945016;background:#fff2dc}
+.check-disputed{color:#7b506c;background:#f7eaf3}
+.check-refuted{color:#8a352a;background:#fae8e4}
+.family-box{background:linear-gradient(155deg,#e5f3ec,#fafdfa 88%);border-color:#c6dfd3}
+.familyLead{border-top:1px solid #c9dbd0;padding:15px 0 14px;margin-top:13px}
+.familyLead h3{font-size:17px;color:#164c44;font-family:var(--serif);margin-bottom:6px}
+.familyLead p{font-size:14px;color:#334f4a;line-height:1.8}
+.locations{margin:16px 0}.place-stat{margin:13px 0}
+.place-stat strong{color:var(--sea);font-size:17px}
+.meter{height:7px;margin:4px 0;background:#dbe9e1;border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sea);border-radius:5px}
+.checkGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.checkGrid button{display:flex;gap:7px;align-items:baseline;justify-content:center;flex-wrap:wrap;background:#f7f9f7;font-size:13px;font-weight:500;padding:10px 3px;color:var(--dim);border-color:transparent}
+.checkGrid button:hover{border-color:var(--sea)}
+.checkGrid button strong{font-weight:600;color:var(--pine);font-size:23px}
+.checkGrid .count-verified strong{color:var(--sea)}.checkGrid .count-pending strong{color:#965525}
+#placesDialog{width:min(730px,95%)}#editMaterial{width:min(645px,95%)}
+.dialogNote{margin-top:9px}
+.placeEdit{padding:10px 14px 15px;margin:10px 0;background:#f3f7f4;border-radius:10px}
+.placeFields{display:grid;grid-template-columns:1.15fr 1.7fr 1fr 1.1fr;gap:12px;margin-top:6px}
+.placeFields label{min-width:0;font-size:13px}.placeFields input{min-width:0;padding-inline:9px}
+.placeIndex{font-size:14px;color:var(--sea)}
+#placePreview{white-space:pre-line}
+#materialContent,#materialMeta{margin-bottom:10px}#materialContent textarea{resize:vertical;min-height:110px}
+.routeInput{padding:7px 12px 11px;background:#f5f8f6;border-radius:10px;margin:8px 0 14px}
+.routeInput legend{font-weight:600;color:var(--sea);margin:0}
+.routeLine{margin:6px 0;padding-bottom:5px;border-bottom:1px solid #d6dfdb}.routeLine:first-child{margin-top:0}
+.labelRow{display:grid;grid-template-columns:minmax(90px,1fr) auto auto auto;gap:8px;align-items:center}
+.labelRow input{margin-top:0;min-width:0}
+.labelRow button.sub{margin-top:0}
+#moreNotes{margin-top:14px}
+@media(max-width:1040px){#library{grid-template-columns:minmax(0,1fr) 320px;gap:14px}#library .pad{padding:17px}.material.priority:before{left:-17px}}
+@media(max-width:870px){#library{grid-template-columns:minmax(0,1fr)}.research-side{grid-template-columns:1fr 1fr}.navline .storage{margin:0 0 10px}.navline nav{gap:16px}}
+@media(max-width:630px){
+  #library .pad{padding:14px}.research-main,.research-side{gap:13px}.research-side{grid-template-columns:minmax(0,1fr)}
+  #library h2,#placesDialog h2,#labelsDialog h2,#editMaterial h2{font-size:18px}
+  .navline nav{gap:0;justify-content:space-between;width:100%}.navline nav button{font-size:14px;padding:6px 1px}.navline nav span{font-size:11px;padding-inline:4px}
+  #projectNav{margin-bottom:13px}.navline .storage{font-size:12px}
+  #captureQuote,.meta-fields input,.meta-fields select,#captureMore input,#captureMore select,#materialForm input,#materialForm select{font-size:16px}
+  #captureQuote{margin:10px 0}#capture .submitRow small{flex:1;min-width:120px;font-size:12px}
+  #capture .prime{padding-inline:12px}
+  .meta-fields{grid-template-columns:minmax(110px,1fr) minmax(100px,36%);gap:8px}
+  .meta-fields :is(input,select),.meta-fields .tagInput input{padding:7px}
+  #moreInfo summary{min-height:39px}
+  .queryRow{grid-template-columns:1fr 1fr;gap:7px}
+  #libraryQuery{grid-column:1/-1;font-size:16px}
+  .material.priority:before{left:-14px}
+  .placeFields{grid-template-columns:1fr 1fr;gap:8px}
+  .placeFields :is(input,select),dialog .fields input{padding-inline:6px}
+  .labelRow{gap:5px}.labelRow button.sub{padding-inline:5px}.labelRow input{padding-inline:5px}
+  .archive #extraQuery select{max-width:100%}
+  #captureMore,#materialMore{grid-template-columns:1fr}
+}
+@media(max-width:360px){.meta-fields{grid-template-columns:1fr}.navline nav{gap:5px}.navline nav button{font-size:13px}.labelRow{grid-template-columns:minmax(70px,1fr) auto auto auto}}
+@media print{.navline,.submitRow,#capture,#moreNotes,.queryRow,.research-side,#extraQuery{display:none!important}#library{display:block}.material{break-inside:avoid}}
+.choice,.headline,#cityNotice,#limitsSummary,.verification-list,.placeIndex,.labelRow,.top .hint{overflow-wrap:anywhere}
+#limitsSummary{margin:-2px 0 12px}
+.verification-list{margin:0 0 13px;padding:10px 13px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.verification-list ul{padding:0 0 0 17px;margin:6px 0}
+.verification-list li{margin:2px 0}
+
+</style></head>
+<body>
+<header>
+<div class="wrap flex across">
+  <div class="logo"><svg viewBox="0 0 36 36" width="35" height="35" fill="none" aria-hidden="true"><g stroke="#a9e0d0" stroke-width="1.6"><circle cx="18" cy="18" r="15"/><ellipse cx="18" cy="18" rx="6.2" ry="15" transform="rotate(36 18 18)"/><path d="M4 22L32 14"/></g><circle cx="24.3" cy="16.1" r="3.4" fill="#f49d63"/></svg><b>择境</b><span class="eng">DECISPHERE</span><span class="scope">购房决策</span></div>
+  <div class="flex">
+   <select id="mode" aria-label="选择购房项目或练习"><option value="city">我的购房项目</option><option value="demo">澄屿市 · 虚构案例</option><option value="one">任务甲 · 手动练习</option><option value="two">任务乙 · 手动练习</option></select>
+   <button id="save">导出复看单</button>
+  </div>
+</div>
+</header>
+<main class="wrap">
+<div class="flex across intro">
+  <div><div class="eyebrow" id="kicker"></div><h1 id="cityTitle">这个周末，先复看哪两套？</h1><p class="small" id="subtitle"></p></div>
+  <div class="flex" id="cityBar">
+   <label for="citySelect" class="city-label"><svg width="19" height="21" viewBox="0 0 20 22" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7"><path d="M18 9c0 5-8 11.7-8 11.7S2 14 2 9a8 8 0 1 1 16 0Z"/><circle cx="10" cy="9" r="2.7"/></svg><span>意向城市</span><select id="citySelect"></select></label>
+   <button id="addCity" aria-haspopup="dialog">＋ 添加城市</button>
+  </div>
+  <div class="switch" id="stages" role="group" aria-label="选择证据快照"></div>
+</div>
+<div id="projectNav" hidden>
+  <div class="flex across navline">
+    <nav aria-label="购房项目" class="flex">
+      <button id="libraryTab" aria-pressed="true">资料库 <span id="libraryTotal"></span></button>
+      <button id="compareTab" aria-pressed="false">候选比较 <span id="homeTotal"></span></button>
+      <button id="familyTab" aria-haspopup="dialog">家庭通勤 <span id="placeTotal"></span></button>
+    </nav>
+    <div class="flex storage">
+      <label class="flex" for="remember"><input type="checkbox" id="remember">本机保存本城资料（明文）</label>
+      <span id="storeState" role="status"></span>
+    </div>
+  </div>
+  <div id="cityNotice" role="status"></div>
+</div>
+<section id="library" hidden aria-label="城市资料库">
+  <div class="research-main">
+    <form class="surface pad" id="capture">
+      <div class="flex across"><h2>收集一条信息</h2><small>可以先不选房源</small></div>
+      <textarea rows="3" name="quote" id="captureQuote" aria-label="资料原文或网址" required maxlength="8000" placeholder="粘贴网页链接、聊天原文，或记下刚刚看房的感受…"></textarea>
+      <div id="captureMeta" class="meta-fields"></div>
+      <details id="moreInfo"><summary>来源、日期与关联候选</summary><div id="captureMore" class="fields"></div></details>
+      <div class="flex across submitRow"><small>链接仅保存原文，核实状态由你标记。</small><button class="prime" type="submit">保存资料</button></div>
+      <p id="captureError" role="alert" class="formError"></p>
+    </form>
+    <section class="surface pad archive" aria-labelledby="archiveTitle">
+      <div class="flex across">
+        <div class="flex"><h2 id="archiveTitle">全部资料</h2><small id="found" role="status"></small></div>
+        <div class="flex"><button id="tagsManage" class="sub">管理标签</button>
+          <select id="libraryOrder" aria-label="资料排序"><option value="priority">地点偏好优先</option><option value="date">资料日期优先</option></select>
+        </div>
+      </div>
+      <div class="queryRow">
+        <input id="libraryQuery" type="search" placeholder="搜索原文、来源、标签" aria-label="搜索资料">
+        <select id="verifyFilter" aria-label="按核实状态筛选"></select>
+        <select id="tagFilter" aria-label="按标签筛选"></select>
+      </div>
+      <div class="flex" id="extraQuery"><select id="houseFilter" aria-label="按候选筛选"></select><select id="placeFilter" aria-label="按附近地点筛选"></select><button class="sub" id="clearQuery">清空筛选</button></div>
+      <div id="libraryList"></div>
+      <button class="sub" id="moreNotes" hidden>显示更多资料</button>
+    </section>
+  </div>
+  <aside class="research-side">
+    <section class="surface pad family-box">
+      <div class="flex across"><h2>家庭通勤</h2><button class="sub" id="editPlaces">设置地点</button></div>
+      <div id="familyOverview"></div>
+    </section>
+    <section class="surface pad" id="verifyPanel">
+      <h2>核实进度</h2><div id="verifyOverview"></div>
+    </section>
+  </aside>
+</section>
+<div id="comparison"><div id="guide" hidden></div>
+<div class="surface" id="filters">
+  <div id="cityFields">
+    <div class="flex across">
+      <div class="flex"><h2>购房条件</h2><small id="criteriaHint"></small></div>
+    </div>
+    <div class="criteria">
+      <label>含预留预算<span class="compactUnit"> / 万</span><span class="measure"><input id="cityBudget" aria-label="预算含预留（万元）" type="number" min="1" max="100000" inputmode="numeric" required><span>万</span></span></label>
+      <label><span id="cityCommuteLabel">通勤上限</span><span class="compactUnit"> / 分</span><span class="measure"><input id="cityCommute" aria-label="通勤上限（分钟）" type="number" min="1" max="480" inputmode="numeric" required><span>分钟</span></span></label>
+      <label>最少卧室<span class="compactUnit"> / 间</span><span class="measure"><input id="cityRooms" aria-label="最少卧室（间）" type="number" min="1" max="20" inputmode="numeric" required><span>间</span></span></label>
+    </div>
+    <p id="limitsSummary" class="small" hidden></p>
+    <div id="areaRow"><span>区域可多选</span><div id="areas" role="group" aria-label="按行政区筛选候选"></div></div>
+  </div>
+  <div class="sliders" id="exerciseSliders">
+    <label><span class="top">含预留预算 <output id="bo" for="budget"></output></span>
+      <input type="range" min="320" max="490" step="1" value="400" id="budget">
+      <span class="scale"><span>320 万</span><span>490 万</span></span></label>
+    <label><span class="top">门到门通勤上限 <output id="co" for="commute"></output></span>
+      <input type="range" min="30" max="75" step="1" value="45" id="commute">
+      <span class="scale"><span>30 分钟</span><span>75 分钟</span></span></label>
+    <label id="wlabel"><span class="top">安静权重 <output id="wo" for="quiet"></output></span>
+      <input type="range" min="0" max="80" step="1" value="50" id="quiet">
+      <span class="scale"><span id="light"></span><span>户型固定 20%</span></span></label>
+    <div id="practiceControls" hidden><div class="flex"><button class="prime" id="add">新增候选</button><button id="undo">撤销最后录入</button></div><div class="small" id="guide2"></div></div>
+  </div>
+  <div id="scenarios" class="under flex across"><span class="small" id="defaultText"></span><div class="flex"><button class="sub" id="boost"></button><button class="sub" id="longer"></button><button class="sub" id="back">恢复原条件</button></div></div>
+</div>
+<div class="grid">
+ <div class="left">
+   <div class="surface board">
+    <div class="headline" aria-live="polite"><h2 id="lead"></h2><p id="change"></p><p id="delta"></p><p id="situation"></p></div>
+    <div class="flex across caption"><h2 id="volume">我的候选</h2><small id="selectHint">选一套查看依据</small>
+     <div class="flex" id="cityTools"><button id="cityUndo" class="plain">撤销上次录入</button><button id="cityAdd" class="prime">＋ 新增候选</button></div></div>
+    <div id="list"></div>
+    <div class="footnote small" id="method"></div>
+   </div>
+   <div class="surface pad log">
+    <div class="flex across"><h2>这次的决定</h2><select aria-label="下一步行动" id="action"><option>先核实信息</option><option>安排复看</option><option>维持计划</option><option>暂停选房</option><option>放弃候选</option></select></div>
+    <textarea id="notes" maxlength="450" rows="3" aria-label="判断理由和重开条件" placeholder="依据哪条记录？什么变化能让你重新考虑？请勿输入真实个人信息。"></textarea>
+    <p class="small" id="notesHint"></p>
+   </div>
+ </div>
+ <aside class="surface pad" id="info" aria-label="所选候选的证据详情"></aside>
+</div>
+</div>
+<div class="bottom">
+ <details><summary>资料保存、演练口径与使用边界</summary>
+ <p class="small">本页离线运行。资料库可以保存原文和网址，附近地点由你指定。只有你标为已核实的附近关联才参与资料优先排序。候选的数字判断仅使用已核实的结构化录入，同一条资料包含不同可信程度的内容时，请拆开保存。内置武汉市行政区名称，未连接房源、地图或 AI，不核验原句。金额为整数万元，预留由你自行估计。挂牌满 14 天需复核。通勤按地点分别取近 30 天最近两个不同实测日的较慢值，请自行确认工作日和路线一致。所有地点都需满足各自上限，之后按权重计算平均通勤分钟数。新增地点不会复用未分地点的历史通勤。</p>
+ <p class="small">默认仅在本浏览器记住城市名称和选择。勾选本机保存后，本城的条件、工作地点、候选、原句、标签和笔记会以明文保存在当前浏览器。取消勾选会删除这份本地副本，已导出的文件不受影响。换浏览器、移动文件或清理浏览器数据可能无法恢复。请勿输入真实姓名、详细地址、财务凭证等敏感信息。</p>
+ <p class="small">澄屿市案例和任务甲、乙均为虚构，与各意向城市分开。练习材料见 validation 目录，刷新页面会清空练习。导出为本机明文摘要，请妥善处理。</p></details>
+</div>
+</main>
+<dialog id="placesDialog" aria-labelledby="placesHeading">
+  <div class="flex across"><h2 id="placesHeading">家庭工作地点</h2><button id="placesCancel" class="sub">取消</button></div>
+  <p class="small dialogNote">可为同一成员添加多个地点。权重按比例换算，数值越高越优先。单程上限留空时沿用本城默认值。</p>
+  <form id="placesForm">
+    <div id="placeRows"></div>
+    <button class="sub" id="addPlace" type="button">＋ 添加工作地点</button>
+    <div id="placePreview" aria-live="polite" class="choice"></div>
+    <p class="small">请用地点简称。修改名称会沿用原有记录。搬迁时请移除旧地点再添加新地点，旧通勤会留在原始资料里。</p>
+    <p id="placesError" role="alert" class="formError"></p>
+    <div class="actions flex across"><small id="defaultLimit"></small><button class="prime" type="submit">保存通勤偏好</button></div>
+  </form>
+</dialog>
+<dialog id="editMaterial" aria-labelledby="editHeading">
+  <div class="flex across"><h2 id="editHeading">编辑资料</h2><button class="sub" id="cancelMaterial">取消</button></div>
+  <form id="materialForm">
+    <div id="materialContent"></div>
+    <div id="materialMeta" class="meta-fields"></div>
+    <div id="materialMore" class="fields"></div>
+    <p class="small" id="materialHint"></p>
+    <p id="materialError" role="alert" class="formError"></p>
+    <div class="actions flex across"><button class="sub dangerText" type="button" id="deleteMaterial">删除这条资料</button><button class="prime" type="submit">保存修改</button></div>
+  </form>
+</dialog>
+<dialog id="labelsDialog" aria-labelledby="labelsTitle">
+  <div class="flex across"><h2 id="labelsTitle">管理本城标签</h2><button id="labelsDone" class="sub">完成</button></div>
+  <p class="small dialogNote">在资料里输入新标签即可创建。这里的改动作用于本城所有使用该标签的资料。重命名为已有标签会合并两者。</p>
+  <div id="labelRows"></div><p id="labelsError" role="alert" class="formError"></p>
+</dialog>
+<datalist id="tagChoices"></datalist>
+<dialog id="cityDialog" aria-labelledby="cityDialogTitle">
+ <div class="flex across"><h2 id="cityDialogTitle">意向城市</h2><button class="sub" id="closeCity">关闭</button></div>
+ <p class="small">每个城市有独立的资料、标签、工作地点和候选。浏览器会记住城市列表和上次选择。添加城市不会自动导入房源。</p>
+ <form id="newCity">
+  <label>城市名称<input id="cityName" placeholder="例如，长沙市" maxlength="24" autocomplete="off" required></label>
+  <div id="cityError" role="alert"></div>
+  <div class="flex across"><small>已有城市会直接切换</small><button class="prime" type="submit">添加并切换</button></div>
+ </form>
+ <div id="cityItems" aria-label="已添加城市"></div>
+</dialog>
+<dialog id="editor" aria-labelledby="eheading">
+ <h2 id="eheading"></h2><form id="entry">
+ <div id="fields" class="fields"></div><p class="small" id="formnote"></p><p id="err" role="alert"></p>
+ <div class="flex across"><button type="button" id="cancel">取消</button><button class="prime" type="submit">确认录入</button></div>
+ </form>
+</dialog>
+<script>
+// 择境 · 复看规则样本。接收虚构案例或按项目口径手动确认的结构化记录。
+// 金额用整数万元方便演示。真实账本需用最小货币单位或 decimal，并区分费用范围。
+const kinds={askWan:'报价',reserveWan:'假设',rooms:'记录',tripMin:'实测',ratings:'评价'};
+const tags={askWan:'挂牌价',reserveWan:'预留',rooms:'卧室',tripMin:'通勤',ratings:'个人评价'};
+function day(s){
+  if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(Date.parse(s))||
+    new Date(s).toISOString().slice(0,10)!==s) throw new Error('日期无效');
+  return Date.parse(s)/86400000;
+}
+const integer=(v,min=0)=>Number.isSafeInteger(v)&&v>=min&&v<=1000000;
+const validRatings=v=>Array.isArray(v)&&v.length===3&&v.every(n=>integer(n)&&n<=5);
+
+function validateSetup(p){
+  if(!integer(p.budgetWan,1)||!integer(p.commuteMin,1)||!integer(p.roomsMin,1)||
+     !Array.isArray(p.weights)||p.weights.length!==3||
+     !p.weights.every(n=>integer(n))||p.weights.reduce((x,y)=>x+y,0)!==100){
+    throw new Error('请用正整数设置预算、通勤与卧室，三项权重须为非负整数且和为 100');
+  }
+}
+// 地点靠稳定 ID 区分。只有未指定地点时，旧版的无归属实测才参与计算。
+function effectiveWorkplaces(data,p){
+  const places=data.workplaces??[];
+  if(!Array.isArray(places))throw new Error('工作地点列表无效');
+  const map=new Map();
+  for(const w of places){
+    if(typeof w?.id!=='string'||!w.id.trim()||map.has(w.id))throw new Error('工作地点标识缺失或重复');
+    if(typeof w.name!=='string'||!w.name.trim()||typeof (w.member??'')!=='string')
+      throw new Error('工作地点或家庭成员名称无效');
+    if(!integer(w.weight,1)||w.weight>100)throw new Error('地点权重须为 1 至 100 的整数');
+    if(w.limit!=null&&(!integer(w.limit,1)||w.limit>480))throw new Error('地点上限须为 1 至 480 的整数');
+    const delta=p.commuteMin-data.base.commuteMin;
+    const limit=w.limit==null?p.commuteMin:Math.max(1,w.limit+delta);
+    map.set(w.id,{id:w.id,member:w.member??'',name:w.name,weight:w.weight,limit});
+  }
+  return map;
+}
+function visibleRecords(h,at,known,places){
+  const visible=h.records.filter(r=>day(r.date)<=at&&day(r.known??r.date)<=known);
+  const valid=visible.filter(r=>!r.copyOf&&r.confirmed!==false&&
+    typeof r.quote==='string'&&r.quote.trim()&&typeof r.source==='string'&&r.source.trim()&&
+    Object.hasOwn(kinds,r.field)&&kinds[r.field]===r.kind&&
+    (r.field!=='tripMin'||(places.size?places.has(r.workplaceId):r.workplaceId==null||r.workplaceId===''))&&
+    (r.field==='ratings'?validRatings(r.value):integer(r.value,['askWan','tripMin'].includes(r.field)?1:0)));
+  // 仅承认同套同属性、并且生效日不早于原断言的显式取代。
+  const retired=new Set();
+  for(const r of valid) for(const id of (r.supersedes??[])){
+    const old=valid.find(item=>item.id===id);
+    if(old&&old.field===r.field&&old.id!==r.id&&old.date<=r.date&&
+       (r.field!=='tripMin'||old.workplaceId===r.workplaceId)) retired.add(old.id);
+  }
+  const expired=new Set();
+  const active=valid.filter(r=>{
+    const age=at-day(r.date);
+    if((r.field==='askWan'&&age>=14)||(r.field==='tripMin'&&age>=30)){
+      expired.add(r.id);return false;
+    }
+    return !retired.has(r.id);
+  });
+  return {active,visible:visible.map(r=>({...r,usage:
+    r.copyOf?'同源':!valid.includes(r)?'未采纳':retired.has(r.id)?'历史':expired.has(r.id)?'过期':'有效记录'}))};
+}
+function measureCommute(trips){
+  const days=new Map();
+  for(const x of trips){
+    if(!days.has(x.date)||x.value>days.get(x.date).value)days.set(x.date,x);
+  }
+  const last=[...days.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,2);
+  return {minutes:last.length===2?Math.max(...last.map(r=>r.value)):null,basis:last.map(r=>r.id)};
+}
+function decide(h,p,at,known,places){
+  const {active,visible}=visibleRecords(h,at,known,places);
+  const unknown=[],fail=[],missingSoft=[],basis={};
+  const one=f=>{
+    const xs=active.filter(r=>r.field===f);
+    basis[f]=xs.map(r=>r.id);
+    const target=f==='ratings'?missingSoft:unknown;
+    if(!xs.length){
+      const expired=visible.some(r=>r.field===f&&r.usage==='过期');
+      target.push(tags[f]+(expired?'过期':'待补'));return null;
+    }
+    if(xs.some(r=>JSON.stringify(r.value)!==JSON.stringify(xs[0].value))){
+      target.push(tags[f]+'冲突');return null;
+    }
+    return xs[0].value;
+  };
+  const ask=one('askWan'),reserve=one('reserveWan'),rooms=one('rooms'),ratings=one('ratings');
+  const total=ask!==null&&reserve!==null?ask+reserve:null;
+  if(total!==null&&total>p.budgetWan)fail.push('超预算 '+(total-p.budgetWan)+' 万');
+  const trips=active.filter(r=>r.field==='tripMin'),routes=[];
+  let commute=null;
+  if(!places.size){
+    const measure=measureCommute(trips);
+    commute=measure.minutes;
+    basis.tripMin=measure.basis;
+    if(commute===null)unknown.push('近 30 天不足两个通勤日');
+    else if(commute>p.commuteMin)fail.push('超通勤 '+(commute-p.commuteMin)+' 分钟');
+  }else{
+    // 先逐地点核对硬上限，不能把缺测当成零或用其他人的短通勤抵消超限。
+    let weighted=0,weights=0;
+    for(const w of places.values()){
+      const route={...w,...measureCommute(trips.filter(r=>r.workplaceId===w.id))};
+      routes.push(route);
+      const label=[w.member,w.name].filter(Boolean).join(' · ');
+      if(route.minutes===null){
+        unknown.push(label+' 近 30 天不足两个通勤日');
+        continue;
+      }
+      if(route.minutes>w.limit)fail.push(label+' 超通勤 '+(route.minutes-w.limit)+' 分钟');
+      weighted+=route.minutes*w.weight;
+      weights+=w.weight;
+    }
+    basis.tripMin=routes.flatMap(r=>r.basis);
+    if(routes.every(r=>r.minutes!==null))commute=Math.round(weighted*10/weights)/10;
+  }
+  if(rooms!==null&&rooms<p.roomsMin)fail.push('少 '+(p.roomsMin-rooms)+' 间卧室');
+  const state=fail.length?'超限':unknown.length?'待核':'可复看';
+  const parts=state==='可复看'&&ratings?ratings.map((v,i)=>v*p.weights[i]/5):null;
+  const score=parts?Math.round(parts.reduce((x,y)=>x+y,0)*10)/10:null;
+  return {id:h.id,name:h.name,unit:h.unit,visible,basis,ask,reserve,total,rooms,commute,routes,ratings,
+    state,fail,unknown,missingSoft,parts,score};
+}
+function run(data,options={}){
+  const at=day(options.date??data.stages.at(-1).date),known=day(options.known??options.date??data.stages.at(-1).date);
+  const p={...data.base,...options.profile};
+  validateSetup(p);
+  const places=effectiveWorkplaces(data,p);
+  const ids=new Set(),evidence=new Set();
+  for(const h of data.houses){
+    if(h.cityId!==data.cityId)throw new Error('候选不属于当前意向城市');
+    if(!h.id||ids.has(h.id))throw new Error('候选标识缺失或重复');
+    ids.add(h.id);
+    for(const r of h.records){
+      if(!r.id||evidence.has(r.id))throw new Error('证据标识缺失或重复');
+      evidence.add(r.id);
+    }
+  }
+  const rows=data.houses.map(h=>decide(h,p,at,known,places));
+  const eligible=rows.filter(r=>r.state==='可复看');
+  if(places.size)eligible.sort((a,b)=>a.commute-b.commute);
+  const order=eligible.filter(r=>r.score!==null).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+  const top=order.filter(r=>Math.round((order[0].score-r.score)*10)<=30);
+  return {rows,eligible:eligible.map(r=>r.id),order:order.map(r=>r.id),top:top.map(r=>r.id),
+    incomplete:eligible.filter(r=>r.score===null).map(r=>r.id),profile:p};
+}
+function diff(before,after){
+  return after.rows.flatMap(r=>{
+    const old=before.rows.find(o=>o.id===r.id);
+    const state=row=>row?[row.state,row.total,row.commute,row.routes,row.rooms,row.score,...row.fail,...row.unknown,...row.missingSoft]:[];
+    if(JSON.stringify(state(r))===JSON.stringify(state(old)))return [];
+    return [{id:r.id,from:old?.state??'新增',to:r.state,oldScore:old?.score??null,score:r.score,
+      fromTotal:old?.total??null,toTotal:r.total,reasons:[...r.fail,...r.unknown,...r.missingSoft],basis:r.basis}];
+  });
+}
+
+// 一份原文只占一个资料条目。房源录入事件可以生成多个结构化数值，
+// 但筛选和标记始终针对同一份资料。核实状态独立于自定义标签。
+const VERIFICATIONS=Object.freeze({
+  pending:'未核实',verified:'已核实',disputed:'有争议',refuted:'已证伪'
+});
+
+function normalizeTags(input=[]){
+  const unique=new Set();
+  for(const text of Array.isArray(input)?input:[input]){
+    if(typeof text!=='string')throw new Error('请用文字填写标签。');
+    for(const part of text.normalize('NFKC').split(/[,、\r\n\u2028\u2029]+/u)){
+      const tag=part.trim().replace(/\s+/gu,' ');
+      if(!tag)continue;
+      if([...tag].length>32||/\p{Cc}/u.test(tag))throw new Error('标签最多 32 个字符，不能包含控制字符。');
+      unique.add(tag);
+      if(unique.size>20)throw new Error('每条资料最多可添加 20 个不同标签。');
+    }
+  }
+  return [...unique];
+}
+
+function materialSingleTag(input){
+  const parts=normalizeTags(input);
+  if(parts.length!==1)throw new Error('一次只能修改一个标签。');
+  return parts[0];
+}
+
+function changeTag(tags,oldTag,newTag){
+  const old=materialSingleTag(oldTag);
+  const replacement=typeof newTag==='string'&&!newTag.trim()?'':materialSingleTag(newTag);
+  return normalizeTags(normalizeTags(tags).map(tag=>tag===old?replacement:tag));
+}
+
+function materialMeta(fields,fallback='pending'){
+  const {tags,verification=fallback,nearby=[]}=fields;
+  if(typeof verification!=='string'||!Object.hasOwn(VERIFICATIONS,verification))
+    throw new Error('请选择有效的核实状态。');
+  const places=nearby===''?[]:Array.isArray(nearby)?nearby:[nearby];
+  if(places.some(id=>typeof id!=='string'||!/^W[a-zA-Z0-9_-]{1,64}$/.test(id)))
+    throw new Error('请检查关联的工作地点。');
+  return {tags:normalizeTags(tags),verification,nearby:[...new Set(places)]};
+}
+
+function checkMaterialDate(date){
+  return typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&
+    Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date;
+}
+
+function normalizeMaterial(item,cityId,today){
+  if(!cityId||typeof cityId!=='string'||item?.cityId!==cityId)throw new Error('资料不属于当前城市。');
+  const {id,date,source='',houseId='',quote}=item;
+  if(typeof id!=='string'||!/^N[a-zA-Z0-9_-]{1,80}$/.test(id))throw new Error('资料编号无效。');
+  if(typeof houseId!=='string'||(houseId&&!/^H[1-9]\d*$/.test(houseId)))throw new Error('关联候选编号无效。');
+  if(typeof quote!=='string'||!quote.trim()||quote.trim().length>8000)
+    throw new Error('请填写资料原文或网址，最多 8000 个字符。');
+  if(typeof source!=='string'||source.trim().length>200)throw new Error('资料来源最多 200 个字符。');
+  if(!checkMaterialDate(today)||!checkMaterialDate(date)||date>today)
+    throw new Error('请填写有效的资料日期，不能晚于今天。');
+  return {id,cityId,quote:quote.trim(),source:source.trim(),date,houseId,...materialMeta(item)};
+}
+
+function libraryItems(s){
+  const cityId=s.city.id;
+  if(!cityId||s.data.cityId!==cityId)throw new Error('资料与当前城市不符。');
+  const ids=new Set();
+  const notes=(s.materials??[]).map(note=>{
+    const {id,quote,source='',date,houseId=''}=note;
+    if(note.cityId!==cityId)throw new Error('资料不属于当前城市。');
+    if(!id||ids.has(id))throw new Error('资料编号缺失或重复。');
+    ids.add(id);
+    return {id,cityId,quote,source,date,houseId,...materialMeta(note),kind:'note'};
+  });
+  let count=0;
+  const entries=s.record.map(({cityId:owner,target,fields},i)=>{
+    if(owner!==cityId)throw new Error('录入事件不属于当前城市。');
+    const id='C'+(i+1),houseId=target||'H'+(++count);
+    if(ids.has(id))throw new Error('资料编号重复。');
+    // 旧版提交时已要求确认数据。这里只为无状态字段的旧事件保留原口径。
+    const source=fields.source?.trim()||'笔记 '+(i+1);
+    return {id,cityId,quote:fields.quote,source,date:fields.date,houseId,
+      ...materialMeta(fields,'verified'),kind:'entry'};
+  });
+  return [...notes,...entries];
+}
+
+function materialSearchKey(text){
+  return text.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase();
+}
+
+function filterMaterials(items,{tag='',verification='',query='',houseId=''}={}){
+  const needle=materialSearchKey(query),exact=tag?materialSingleTag(tag):'';
+  return items.filter(item=>
+    (!exact||item.tags.includes(exact))&&(!verification||verification===item.verification)&&
+    (!houseId||houseId===item.houseId)&&
+    (!needle||[item.quote,item.source,...item.tags].some(text=>materialSearchKey(text).includes(needle)))
+  );
+}
+
+// 城市目录只记录地名和当前城市。每个城市的录入与条件单独保存，虚构项目不在目录中。
+// 武汉市民政局公布的行政区名单及口径见 README.md。开发区、商圈另填入片区。
+const WUHAN={
+  id:'cn-wuhan',name:'武汉市',
+  districts:['江岸区','江汉区','硚口区','汉阳区','武昌区','青山区','洪山区',
+    '东西湖区','汉南区','蔡甸区','江夏区','黄陂区','新洲区']
+};
+const CITY_LIST_KEY='decisphere:city-list:v1';
+const CITY_DEFAULTS={budgetWan:400,commuteMin:45,roomsMin:3};
+const UNSPECIFIED='未定区';
+const cityKey=id=>'decisphere:city:v1:'+id;
+
+function cityByName(input){
+  if(typeof input!=='string')throw new Error('请填写城市名称。');
+  const name=input.normalize('NFKC').trim().replace(/[、,]+$/u,'').trim().replace(/\s+/gu,' ');
+  const stem=name.replace(/\s+/gu,'').replace(/市$/u,'').toLowerCase();
+  if(/^(?:(?:湖北省?)?武汉|wuhan)$/u.test(stem))return WUHAN;
+  if(!/^\p{L}[\p{L}\p{M} ·'-]{0,22}\p{L}$/u.test(name)||stem.length<2||stem.endsWith('市'))
+    throw new Error('请一次填写一个城市名称，如“长沙市”。');
+  if(stem==='澄屿')throw new Error('澄屿市是虚构案例，请从顶部的项目菜单进入。');
+  return {id:'custom-'+stem,name,districts:[]};
+}
+
+function cityList(raw=null){
+  const cities=new Map([[WUHAN.id,WUHAN]]);
+  if(!raw)return {cities,active:WUHAN.id};
+  const {names,active}=JSON.parse(raw);
+  if(!Array.isArray(names))throw new Error('无法读取城市列表');
+  for(const name of names){
+    const city=cityByName(name);
+    if(!cities.has(city.id))cities.set(city.id,city);
+  }
+  return {cities,active:cities.has(active)?active:WUHAN.id};
+}
+function cityListText({cities,active}){
+  return JSON.stringify({names:[...cities.values()].map(c=>c.name),active});
+}
+
+function localDay(now=new Date()){
+  return [String(now.getFullYear()),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+}
+
+function noteText(value,max,required=false){
+  const text=typeof value==='string'?value.trim():'';
+  if(text.length>max||(required&&!text))throw new Error('请核对昵称和材料原句，文字不能为空或超出长度。');
+  return text;
+}
+function inputDay(raw,today){
+  if(typeof raw!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(raw)||!Number.isFinite(Date.parse(raw))||
+     new Date(raw).toISOString().slice(0,10)!==raw||raw>today)throw new Error('请填写有效日期，不能晚于今天。');
+  return raw;
+}
+function inputNumber(raw,min,max,label){
+  const value=Number(raw);
+  if(raw==null||String(raw).trim()===''||!Number.isSafeInteger(value)||value<min||value>max)
+    throw new Error(label+'应为 '+min+' 至 '+max+' 的整数。');
+  return value;
+}
+
+function cityCriteria(values){
+  return {
+    budgetWan:inputNumber(values.budgetWan,1,100000,'预算'),
+    commuteMin:inputNumber(values.commuteMin,1,480,'通勤时间'),
+    roomsMin:inputNumber(values.roomsMin,1,20,'卧室数')
+  };
+}
+function freshCity(city,today=localDay()){
+  const data={cityId:city.id,project:city.name+' · 购房决策',workplaces:[],base:{...CITY_DEFAULTS,weights:[50,30,20]},
+    stages:[{date:today,name:'今日'}],houses:[]};
+  return {city,data,selected:'',stage:0,record:[],plan:{},inputs:[data.base.budgetWan,data.base.commuteMin,50],
+    materials:[],areas:[],customized:false,remember:false};
+}
+function areaOptions(s){
+  const areas=new Set(s.city.districts);
+  for(const house of s.data.houses)if(house.district)areas.add(house.district);
+  if(s.data.houses.some(house=>!house.district))areas.add(UNSPECIFIED);
+  return [...areas];
+}
+function inArea(s,house){
+  return !s.areas.length||s.areas.includes(house.district||UNSPECIFIED);
+}
+
+// 事件只保存用户输入，不保存推导出的资格和试算结果。重开页面按新的本地日期判断有效期。
+function addCityEntry(s,entry){
+  const {cityId,target='',known,fields:f}=entry;
+  if(cityId!==s.city.id||cityId!==s.data.cityId)throw new Error('不能向其他城市录入资料。');
+  inputDay(known,s.data.stages[0].date);
+  const date=inputDay(f.date,known),houses=s.data.houses;
+  const old=target?houses.find(x=>x.id===target):null;
+  if(target&&!old)throw new Error('请在当前城市中选择候选。');
+  const name=noteText(f.name,28,true),district=noteText(f.district,24),area=noteText(f.area,32);
+  if(houses.some(x=>x.name===name&&x!==old))throw new Error('本城已有同名候选，请用昵称区分。');
+  if(district&&([UNSPECIFIED,'全市'].includes(district)||s.city.districts.length&&!s.city.districts.includes(district)))
+    throw new Error('请选择本市的行政区，暂不清楚可以留空。');
+  // 旧表单在提交时已要求人工确认。新版 UI 明确提交每份资料的核实状态。
+  const meta=materialMeta(f,'verified');
+  const quote=noteText(f.quote,400,true),n=s.record.length+1,source=noteText(f.source,40)||'笔记 '+n;
+  const row={cityId,id:old?.id||'H'+(houses.length+1),name,district,area,
+    unit:[s.city.name,district,area].filter(Boolean).join(' · '),records:[...(old?.records||[])]};
+  const records=[];
+  const make=(field,kind,value,effective=date,replace=false)=>{
+    const record={id:'C'+n+'.'+(records.length+1),field,kind,value,date:effective,known,source,quote,
+      ...meta,confirmed:meta.verification==='verified'};
+    if(replace){
+      const previous=row.records.filter(r=>r.field===field);
+      if(previous.some(r=>r.date>effective))throw new Error('更正日期不能早于被取代的材料。');
+      record.supersedes=previous.map(r=>r.id);
+    }
+    records.push(record);
+  };
+  const present=k=>f[k]!=null&&String(f[k]).trim()!=='';
+  if(present('ask'))make('askWan','报价',inputNumber(f.ask,1,100000,'挂牌价'),date,f.replace==='yes');
+  if(present('reserve'))make('reserveWan','假设',inputNumber(f.reserve,0,100000,'预留'),date,true);
+  if(present('rooms'))make('rooms','记录',inputNumber(f.rooms,0,20,'卧室数'),date,true);
+  // 历史通勤没有目的地，不分派给任何家庭成员。移除地点后也保留旧记录及原始简称。
+  if(f.routes!==undefined&&!Array.isArray(f.routes))throw new Error('实测路线无效。');
+  const usedPlaces=new Set();
+  for(const route of [f,...(f.routes||[])]){
+    const id=route===f?'':route.workplaceId;
+    if(route!==f&&(!validPlaceId(id)||usedPlaces.has(id)))throw new Error('请检查通勤目的地。');
+    usedPlaces.add(id);
+    for(const i of [1,2]){
+      const t=route['t'+i],d=route['day'+i];
+      const hasTime=t!=null&&String(t).trim()!=='';
+      if(!hasTime&&!d)continue;
+      if(!hasTime||!d)throw new Error('每次通勤请同时填入实测日期和分钟数。');
+      const tripDay=inputDay(d,known);
+      if(i===2&&tripDay===route.day1)throw new Error('同一地点的两次通勤请填写不同的实测日期。');
+      make('tripMin','实测',inputNumber(t,1,480,'通勤时间'),tripDay);
+      if(id)Object.assign(records.at(-1),{workplaceId:id,placeLabel:noteText(route.label,80)});
+    }
+  }
+  if(!records.length)make('memo','笔记',null);
+  row.records.push(...records);
+  if(old)houses[houses.indexOf(old)]=row;
+  else houses.push(row);
+  s.selected=row.id;
+  s.record.push({cityId,target,known,fields:{...f,quote,source,...meta}});
+  return row;
+}
+function cityText(s){
+  if(!s.city||s.city.id!==s.data.cityId)throw new Error('仅支持保存当前意向城市。');
+  return JSON.stringify({cityId:s.city.id,criteria:cityCriteria(s.data.base),customized:s.customized,
+    areas:s.areas,record:s.record,plan:s.plan[0],selected:s.selected,
+    materials:s.materials,workplaces:s.data.workplaces});
+}
+function restoreCity(city,raw,today=localDay()){
+  const s=freshCity(city,today);
+  if(!raw)return s;
+  const v=JSON.parse(raw);
+  if(v.cityId!==city.id||!Array.isArray(v.record)||!Array.isArray(v.areas))throw new Error('城市存档无效。');
+  Object.assign(s.data.base,cityCriteria(v.criteria));
+  s.inputs=[s.data.base.budgetWan,s.data.base.commuteMin,50];
+  s.customized=v.customized===true;
+  s.data.workplaces=normalizeWorkplaces(v.workplaces??[]);
+  for(const e of v.record)addCityEntry(s,e);
+  s.materials=(v.materials??[]).map(m=>normalizeMaterial(m,city.id,today));
+  checkNoteLinks(s);
+  libraryItems(s); // 包括跨城、重复编号检查
+  if(v.plan)s.plan[0]={words:noteText(v.plan.words,450),action:noteText(v.plan.action,16)};
+  const options=areaOptions(s);
+  s.areas=[...new Set(v.areas.filter(x=>options.includes(x)))];
+  if(s.data.houses.some(x=>x.id===v.selected))s.selected=v.selected;
+  s.remember=true;
+  return s;
+}
+function undoCity(s){
+  if(!s.record.length)return;
+  const prev=freshCity(s.city,s.data.stages[0].date);
+  for(const e of s.record.slice(0,-1))addCityEntry(prev,e);
+  s.record=prev.record;s.data.houses=prev.data.houses;s.selected=prev.selected;
+  // 原编号可能被复用，撤销候选时只解除资料关联，保留原文。
+  checkNoteLinks(s);
+  const options=areaOptions(s);
+  s.areas=s.areas.filter(a=>options.includes(a));
+}
+
+function validPlaceId(id){
+  return typeof id==='string'&&/^W[a-zA-Z0-9_-]{1,64}$/.test(id);
+}
+function normalizeWorkplaces(rows){
+  if(!Array.isArray(rows))throw new Error('请检查工作地点列表。');
+  const ids=new Set(),labels=new Set();
+  return rows.map(row=>{
+    if(!validPlaceId(row.id)||ids.has(row.id))throw new Error('工作地点编号无效或重复。');
+    if(typeof row.name!=='string'||!row.name.trim()||row.name.trim().length>36)
+      throw new Error('请填写工作地点简称，最多 36 个字符。');
+    const member=noteText(row.member,20),name=row.name.trim();
+    const key=JSON.stringify([member,name]).normalize('NFKC').toLowerCase();
+    if(labels.has(key))throw new Error('同一成员的地点重复，请检查成员或地点简称。');
+    ids.add(row.id);labels.add(key);
+    const weight=inputNumber(row.weight,1,100,'偏好权重');
+    const limit=row.limit==null||row.limit===''?null:inputNumber(row.limit,1,480,'单程通勤上限');
+    return {id:row.id,member,name,weight,limit};
+  });
+}
+function checkNoteLinks(s){
+  const ids=new Set(s.data.houses.map(row=>row.id));
+  for(const note of s.materials)if(!ids.has(note.houseId))note.houseId='';
+}
+function upsertNote(s,raw){
+  const note=normalizeMaterial(raw,s.city.id,s.data.stages[0].date);
+  if(note.houseId&&!s.data.houses.some(x=>x.id===note.houseId))throw new Error('请重新选择本城候选。');
+  const pos=s.materials.findIndex(item=>item.id===note.id);
+  if(pos<0)s.materials.push(note);
+  else s.materials[pos]=note;
+  return note;
+}
+// 只修改整份原始资料的元数据。一次录入衍生的所有断言保持相同状态，计算时重判取代关系。
+function setEntryMeta(s,id,raw){
+  if(!/^C[1-9]\d*$/.test(id))throw new Error('资料编号无效。');
+  const entry=s.record[Number(id.slice(1))-1];
+  if(!entry||entry.cityId!==s.city.id)throw new Error('当前城市中没有这条资料。');
+  const meta=materialMeta(raw);
+  entry.fields={...entry.fields,...meta};
+  for(const house of s.data.houses){
+    for(const r of house.records){
+      if(r.id.startsWith(id+'.'))Object.assign(r,meta,{confirmed:meta.verification==='verified'});
+    }
+  }
+}
+function renameCityTag(s,oldTag,newTag){
+  const edits=libraryItems(s).filter(item=>item.tags.includes(oldTag))
+    .map(item=>({...item,tags:changeTag(item.tags,oldTag,newTag)}));
+  for(const item of edits){
+    if(item.kind==='entry')setEntryMeta(s,item.id,item);
+    else s.materials.find(m=>m.id===item.id).tags=item.tags;
+  }
+  return edits.length;
+}
+// 用户明确标为“附近”的已核实资料可优先展示。标签文字和重复转载都不作为通勤时间。
+function nearbyWeight(item,places){
+  if(item.verification!=='verified')return 0;
+  return places.reduce((sum,p)=>sum+(item.nearby.includes(p.id)?p.weight:0),0);
+}
+function sortLibrary(items,places,byPreference=true){
+  return [...items].reverse().sort((a,b)=>
+    (byPreference?nearbyWeight(b,places)-nearbyWeight(a,places):0)||b.date.localeCompare(a.date));
+}
+
+const sample={"notice":"全部虚构。澄屿市、项目、凭证、个人评分和金额仅用于验证复看决策，不能作为交易参考。","project":"澄屿市 · 两年内自住","base":{"budgetWan":400,"commuteMin":45,"roomsMin":3,"weights":[50,30,20]},"stages":[{"date":"2026-09-10","name":"初筛","detail":"松影台的挂牌价为 394 万，加预留后超出上限 8 万。"},{"date":"2026-09-11","name":"出现冲突","detail":"新增一张同日同房同口径截图，显示 384 万。转发和传闻不增加票数。"},{"date":"2026-09-14","name":"重新核实","detail":"新书面确认取代两条旧挂牌口径，当前为 382 万。历史保留。"}],"houses":[{"id":"A","name":"青芦里","unit":"汀北片区 · 2 栋 601","records":[{"id":"A1","field":"askWan","value":380,"date":"2026-09-10","kind":"报价","source":"挂牌截图 · 价格栏","quote":"青芦里 2-601，当前挂牌总价 380 万元。"},{"id":"A2","field":"reserveWan","value":14,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · A 行","quote":"非房款部分预留 14 万，按本次假设。"},{"id":"A3","field":"rooms","value":3,"date":"2026-09-09","kind":"记录","source":"现场笔记 · 房间","quote":"实地逐间看过，3 间卧室。"},{"id":"A4","field":"tripMin","value":39,"date":"2026-08-24","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:05 出门，到甲办公室门口共 39 分钟。"},{"id":"A5","field":"tripMin","value":42,"date":"2026-08-31","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:10 出门，门到门共 42 分钟。"},{"id":"A6","field":"ratings","value":[4,3,5],"date":"2026-09-09","kind":"评价","source":"本人复盘 · A","quote":"安静 4、采光 3、户型 5。书房合适，客厅偏暗。"}]},{"id":"B","name":"望棠湾","unit":"汀北片区 · 1 栋 702","records":[{"id":"B1","field":"askWan","value":401,"date":"2026-09-10","kind":"报价","source":"挂牌摘录 · 第 1 行","quote":"望棠湾 1-702，挂牌 401 万。"},{"id":"B2","field":"reserveWan","value":14,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · B 行","quote":"按本次家庭假设预留 14 万。"},{"id":"B3","field":"rooms","value":3,"date":"2026-09-08","kind":"记录","source":"现场笔记 · 房间","quote":"3 间独立卧室。"},{"id":"B4","field":"tripMin","value":31,"date":"2026-08-25","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:00 出发，门到门 31 分钟。"},{"id":"B5","field":"tripMin","value":34,"date":"2026-09-01","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:18 出发，门到门 34 分钟。"},{"id":"B6","field":"ratings","value":[5,4,4],"date":"2026-09-08","kind":"评价","source":"本人复盘 · B","quote":"安静 5、采光 4、户型 4。中庭卧室印象好。"}]},{"id":"C","name":"云渡庭","unit":"云渡片区 · 5 栋 801","records":[{"id":"C1","field":"askWan","value":350,"date":"2026-09-10","kind":"报价","source":"房源清单 PDF · 页 2 第 3 行","quote":"云渡庭 5-801，挂牌 350 万。"},{"id":"C2","field":"reserveWan","value":16,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · C 行","quote":"预留 16 万，含计划内的修缮。"},{"id":"C3","field":"rooms","value":3,"date":"2026-09-08","kind":"记录","source":"现场笔记 · 房间","quote":"确认卧室共 3 间。"},{"id":"C4","field":"tripMin","value":51,"date":"2026-08-26","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:15，门到门 51 分钟。"},{"id":"C5","field":"tripMin","value":54,"date":"2026-09-02","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:09，门到门 54 分钟。"},{"id":"C6","field":"ratings","value":[5,5,3],"date":"2026-09-08","kind":"评价","source":"本人复盘 · C","quote":"安静 5、采光 5、户型 3。走道占面积。"},{"id":"C7","field":"rumor","value":null,"date":"2026-09-10","kind":"传闻","source":"群聊节选 · 消息 7","quote":"听说新线年底就开，以后可能只要 30 分钟。"}]},{"id":"D","name":"松影台","unit":"桥南片区 · 3 栋 502","records":[{"id":"D1","field":"askWan","value":394,"date":"2026-09-10","kind":"报价","source":"挂牌截图甲 · 价格栏","quote":"松影台 3-502，9 月 10 日 10 时挂牌 394 万。"},{"id":"D2","field":"reserveWan","value":14,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · D 行","quote":"非房款部分暂按 14 万预留。"},{"id":"D3","field":"rooms","value":3,"date":"2026-09-09","kind":"记录","source":"现场笔记 · 房间","quote":"3 间卧室，均看过。"},{"id":"D4","field":"tripMin","value":36,"date":"2026-08-27","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:06，门到门 36 分钟。"},{"id":"D5","field":"tripMin","value":38,"date":"2026-09-03","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:12，门到门 38 分钟。"},{"id":"D6","field":"ratings","value":[5,4,5],"date":"2026-09-09","kind":"评价","source":"本人复盘 · D","quote":"安静 5、采光 4、户型 5。仅白天到访，夜里待查。"},{"id":"D7","field":"askWan","value":384,"date":"2026-09-10","known":"2026-09-11","kind":"报价","source":"挂牌截图乙 · 价格栏","quote":"松影台 3-502，9 月 10 日 10 时挂牌 384 万。"},{"id":"D8","field":"askWan","value":384,"date":"2026-09-10","known":"2026-09-11","kind":"转发","copyOf":"D7","source":"群聊转发 · 消息 19","quote":"转发的是截图乙，384 万。"},{"id":"D9","field":"askWan","value":382,"date":"2026-09-14","kind":"报价","supersedes":["D1","D7"],"source":"业主书面确认 · 第 2 行，已核同套","quote":"松影台 3-502 自 9 月 14 日起挂牌总价 382 万元，取代此前两份报价。"}]},{"id":"E","name":"砚溪府","unit":"桥南片区 · 6 栋 301","records":[{"id":"E1","field":"askWan","value":365,"date":"2026-09-10","kind":"报价","source":"房源清单 PDF · 页 3 第 2 行","quote":"砚溪府 6-301，挂牌 365 万。"},{"id":"E2","field":"reserveWan","value":15,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · E 行","quote":"非房款部分预留 15 万。"},{"id":"E3","field":"rooms","value":3,"date":"2026-09-09","kind":"记录","source":"现场笔记 · 房间","quote":"3 间卧室。"},{"id":"E4","field":"tripMin","value":42,"date":"2026-08-28","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:02，门到门 42 分钟。"},{"id":"E5","field":"tripMin","value":44,"date":"2026-09-04","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:15，门到门 44 分钟。"},{"id":"E6","field":"ratings","value":[3,5,4],"date":"2026-09-09","kind":"评价","source":"本人复盘 · E","quote":"安静 3、采光 5、户型 4。临街但白天很亮。"}]}]};
+
+ const $=id=>document.getElementById(id);
+ const h=v=>String(v??'').replace(/[&<>"']/g,e=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[e]));
+ const bkeys=['budget','commute','quiet'];
+ const blank=(label,base,first,next)=>({project:'虚构任务'+label,base:{...sample.base,...base},stages:[{date:first,name:'第一批资料'},{date:next,name:'第二批资料'}],houses:[]});
+ function session(data,stage=0,selected=''){
+   return {data,stage,selected,record:[],plan:{},inputs:[data.base.budgetWan,data.base.commuteMin,50]};
+ }
+ const work={
+   demo:session(sample,1,'D'),
+   one:session(blank('甲',{budgetWan:360,commuteMin:40},'2026-11-04','2026-11-05')),
+   two:session(blank('乙',{budgetWan:450,commuteMin:50},'2026-11-11','2026-11-12'))
+ };
+ let s,model=null,editorType='';
+ const personal=()=>Boolean(s?.city);
+ const dateText=d=>d.slice(5).replace('-','.');
+ const stage=()=>s.data.stages[s.stage];
+ const demo=()=>s===work.demo;
+ const base=()=>s.data.base;
+ const value=id=>Number($(id).value);
+ const selection=()=>model.rows.find(x=>x.id===s.selected);
+ const pretty=(v,unit='')=>v==null?'待核':v+unit;
+ const who=ids=>ids.map(id=>model.rows.find(x=>x.id===id).name).join('、');
+ const status=x=>`<span class="tag ${x.state==='可复看'?'go':x.state==='待核'?'warn':''}">${x.state}</span>`;
+ const reasons=x=>[...x.fail,...x.unknown].join('，');
+ // 与 workbench.tpl 在同一离线页面运行。虚构项目不读写城市存档。
+const openCities=new Map();
+let directory,cityStorage=null,listWarning='';
+const cityInputs={cityBudget:'budgetWan',cityCommute:'commuteMin',cityRooms:'roomsMin'};
+function initCities(){
+  try{
+    cityStorage=window.localStorage;
+    directory=cityList(cityStorage.getItem(CITY_LIST_KEY));
+  }catch{
+    directory=cityList();cityStorage=null;
+    listWarning='无法访问原有城市列表。当前仅在本页使用，刷新后会清空。';
+  }
+  switchMode('city');
+}
+function saveDirectory(){
+  if(!cityStorage)return;
+  try{
+    cityStorage.setItem(CITY_LIST_KEY,cityListText(directory));
+    listWarning='';
+  }catch{
+    listWarning='城市列表无法写入本机，新选择仅在本页有效。';
+  }
+}
+function saveCity(){
+  if(!personal()||!s.remember||s.readError||!cityStorage)return;
+  try{
+    cityStorage.setItem(cityKey(s.city.id),cityText(s));
+    s.writeError='';
+  }catch{
+    s.writeError='本城最新改动未能保存。请导出复看单，清理浏览器空间后再试。';
+  }
+  paintStorage();
+}
+function paintStorage(){
+  const stored=s.remember&&!s.writeError;
+  $('remember').checked=s.remember;
+  $('remember').disabled=!cityStorage||!!s.readError;
+  $('storeState').textContent=s.writeError?'请检查保存状态':stored?'已保存':'未保存，刷新清空';
+  $('notesHint').textContent=(stored?'本城资料和地点明文保存在当前浏览器，取消勾选会删除本地副本。':'未保存的改动只在本页保留，刷新或关闭会丢失。')+'复看单仅导出当前筛选结果和本城笔记。';
+  $('cityNotice').classList.toggle('warning',!!(listWarning||s.readError||s.writeError));
+  $('cityNotice').textContent=[listWarning,s.readError,s.writeError,s.message].filter(Boolean).join(' ');
+}
+function citySession(id){
+  if(openCities.has(id))return openCities.get(id);
+  const city=directory.cities.get(id);
+  let current;
+  try{
+    current=restoreCity(city,cityStorage?.getItem(cityKey(id)));
+  }catch{
+    current=freshCity(city);
+    current.readError='本城旧存档读取失败，已保留原件。当前为临时清单，刷新前请导出。';
+  }
+  openCities.set(id,current);
+  return current;
+}
+function switchMode(mode,id=directory.active){
+  if(s)keepPlan();
+  if(personal())cacheCapture();
+  if(mode==='city'){
+    if(!directory.cities.has(id))id=WUHAN.id;
+    directory.active=id;
+    s=citySession(id);
+    $('citySelect').replaceChildren(...[...directory.cities.values()].map(city=>new Option(city.name,city.id)));
+    $('citySelect').add(new Option('＋ 添加其他城市…','add'));
+    $('citySelect').value=id;
+    saveDirectory();
+  }else s=work[mode];
+  $('mode').value=mode;
+  resetForm();
+}
+$('citySelect').onchange=()=>{
+  if($('citySelect').value==='add'){
+    $('citySelect').value=directory.active;$('addCity').click();
+  }else switchMode('city',$('citySelect').value);
+};
+$('remember').onchange=()=>{
+  if(!personal()||!cityStorage)return;
+  if($('remember').checked){
+    s.remember=true;saveCity();return;
+  }
+  try{
+    cityStorage.removeItem(cityKey(s.city.id));s.remember=false;s.writeError='';
+  }catch{
+    s.writeError='本地副本删除失败，请检查浏览器的存储权限。';
+  }
+  paintStorage();
+};
+function renderCityItems(){
+  $('cityItems').innerHTML=[...directory.cities.values()].map(city=>
+    '<div class="city-item flex across"><button class="sub city-name" type="button" data-pick="'+h(city.id)+'">'+h(city.name)+(city.id===directory.active?' · 当前':'')+'</button>'+
+    (city.id===WUHAN.id?'<small>内置</small>':'<button class="sub remove-city" data-remove="'+h(city.id)+'" type="button" aria-label="移除'+h(city.name)+'">移除</button>')+'</div>').join('');
+}
+$('addCity').onclick=()=>{
+  $('cityError').textContent='';$('cityName').value='';
+  renderCityItems();$('cityDialog').showModal();$('cityName').focus();
+};
+$('closeCity').onclick=()=>$('cityDialog').close();
+$('newCity').onsubmit=e=>{
+  e.preventDefault();
+  try{
+    const city=cityByName($('cityName').value);
+    if(!directory.cities.has(city.id))directory.cities.set(city.id,city);
+    $('cityDialog').close();switchMode('city',city.id);
+  }catch(error){$('cityError').textContent=error.message;}
+};
+$('cityItems').onclick=e=>{
+  const button=e.target.closest('button');
+  if(!button)return;
+  const {pick,remove}=button.dataset;
+  if(pick){$('cityDialog').close();switchMode('city',pick);return;}
+  if(!directory.cities.has(remove)||remove===WUHAN.id)return;
+  const name=directory.cities.get(remove).name;
+  if(!confirm('移除'+name+'？本页和本机保存的该城条件、候选与笔记将一起删除，无法撤销。'))return;
+  try{cityStorage?.removeItem(cityKey(remove));}
+  catch{$('cityError').textContent='无法删除本机副本，已取消移除。';return;}
+  if(s.city.id===remove)s.remember=false;
+  openCities.delete(remove);directory.cities.delete(remove);
+  switchMode('city',s.city.id===remove?WUHAN.id:directory.active);
+  renderCityItems();
+};
+function resetCityFields(){
+  for(const [id,key] of Object.entries(cityInputs))$(id).value=base()[key];
+}
+function updateCriteria(){
+  if(!personal())return;
+  if(Object.keys(cityInputs).some(id=>!$(id).validity.valid)){
+    s.message='请填完三项有效条件。当前仍按上次有效的条件计算。';paintStorage();return;
+  }
+  const values=Object.fromEntries(Object.entries(cityInputs).map(([id,key])=>[key,$(id).value]));
+  Object.assign(base(),cityCriteria(values));
+  s.customized=true;s.message='';
+  s.inputs=[base().budgetWan,base().commuteMin,50];
+  render();saveCity();
+}
+for(const id of Object.keys(cityInputs)){
+  $(id).oninput=updateCriteria;
+  $(id).onblur=()=>{
+    if(!$(id).validity.valid){
+      $(id).value=base()[cityInputs[id]];
+      s.message='条件超出范围或未填，已恢复上一次有效值。';paintStorage();
+    }
+  };
+}
+function paintAreas(){
+  const options=areaOptions(s);
+  $('areaRow').hidden=!options.length;
+  const labels=['',...options];
+  const same=Array.from($('areas').children).every((el,i)=>el.dataset.area===labels[i]);
+  if(!same||$('areas').children.length!==labels.length){
+    $('areas').innerHTML=labels.map(a=>'<button data-area="'+h(a)+'">'+h(a||'全市')+'</button>').join('');
+  }
+  for(const button of $('areas').children){
+    const a=button.dataset.area;
+    button.setAttribute('aria-pressed',a?s.areas.includes(a):!s.areas.length);
+  }
+}
+function selectArea(a){
+  if(!a)s.areas=[];
+  else s.areas=s.areas.includes(a)?s.areas.filter(x=>x!==a):[...s.areas,a];
+  s.message='';render();saveCity();
+}
+$('areas').onclick=e=>{
+  const btn=e.target.closest('button[data-area]');
+  if(btn)selectArea(btn.dataset.area);
+};
+function paintCity(modified){
+  const city=s.city.name,n=s.data.houses.length,count=model.rows.length,p=model.profile;
+  $('kicker').textContent='离线模式  /  '+stage().date;
+  $('cityTitle').textContent=city+'购房决策';
+  $('subtitle').textContent=s.page==='compare'?'按本城条件比较候选，查看每条判断的来源。':'把网上搜集的资料和实地感受放在一起，保留来源与核实进度。';
+  $('cityUndo').disabled=!s.record.length;
+  $('cityTools').classList.toggle('city-tools-wide',!!s.record.length);
+  $('criteriaHint').textContent=s.customized?'仅用于'+city:'初始值为示例，可直接修改';
+  $('defaultText').textContent=modified?
+     '正在试算 · '+p.budgetWan+' 万以内、'+(familyOn()?'各地点上限 +'+(p.commuteMin-base().commuteMin):'通勤不超过 '+p.commuteMin)+' 分钟、至少 '+p.roomsMin+' 卧':
+    '当前范围 · '+city+' · '+(s.areas.join('、')||'全市');
+  $('boost').textContent='试算 +20 万';$('longer').textContent='试算 +15 分钟';
+  $('volume').textContent=count?'可复看 '+model.eligible.length+' / '+count+' 套'+(count<n?' · 全市 '+n+' 套':''):n?'当前范围 0 套 · 全市 '+n+' 套':'我的候选';
+  if(!count){
+    $('lead').textContent=n?'所选区域暂时没有候选':'记下第一套想去看的房子';
+    $('delta').textContent=n?'其他区域仍有 '+n+' 套，清除筛选即可查看。':'填一个昵称，贴一条看房笔记。价格、卧室和通勤都可以以后再补。';
+  }else{
+    const names=model.eligible;
+    $('lead').textContent=!names.length?'当前还没有符合全部条件的候选':
+      names.length>3?names.length+' 套符合复看条件':'可安排复看 · '+who(names);
+    if(!modified){
+      const pending=model.rows.filter(x=>x.state==='待核').length;
+      $('delta').textContent='当前范围有 '+pending+' 套待核、'+(count-pending-model.eligible.length)+' 套超限。选一套查看依据或补充资料。';
+    }
+  }
+  $('method').textContent='含预留总额 = 挂牌价 + 自定预留。缺少依据时标记待核，未接入'+city+'的实时房源。';
+  $('cityCommuteLabel').textContent=familyOn()?'默认上限':'通勤上限';
+  $('limitsSummary').hidden=!familyOn();
+  if(familyOn()){
+    $('method').textContent='可复看候选按加权通勤从短到长排列。待核候选按已核实的附近地点权重排序，优先补查。';
+    const delta=p.commuteMin-base().commuteMin;
+    $('limitsSummary').textContent='各地单程上限 · '+s.data.workplaces.map(w=>placeLabel(w)+' '+((w.limit??base().commuteMin)+delta)+' 分钟').join('，');
+  }
+  paintAreas();paintStorage();
+}
+function cityValue(r){
+  const label={askWan:'挂牌',reserveWan:'预留',rooms:'卧室',tripMin:'通勤'};
+  if(!Object.hasOwn(label,r.field))return '';
+  const destination=r.field==='tripMin'?(r.workplaceId?(r.placeLabel||'原工作地点')+' · ':familyOn()?'未分配 · ':''):'';
+  return ' · '+destination+label[r.field]+' '+r.value+({askWan:' 万',reserveWan:' 万',rooms:' 间',tripMin:' 分钟'})[r.field];
+}
+function paintCityHelp(out){
+  out.innerHTML='<div class="intro-how"><h2>怎么判断能否复看？</h2>'+
+    [['先核对预算','用挂牌加预留对比预算。报价冲突时，先查清哪条有效。'],
+    ['再看居住条件','核对卧室数，记录近 30 天两个不同工作日的通勤，取较慢的一次。'],
+    ['按证据决定下一步','条件全满足才列为可复看。依据不足可以追加材料，确定超限会列明原因。']]
+    .map(([title,desc],i)=>'<div class="step"><span>'+(i+1)+'</span><div><b>'+title+'</b><p class="small">'+desc+'</p></div></div>').join('')+
+    '<button class="sub" id="showCase">查看澄屿市虚构案例 →</button></div>';
+  $('showCase').onclick=()=>switchMode('demo');
+}
+function cityEmpty(){
+  if(s.data.houses.length)return '<div class="empty"><button id="allAreas">查看全市 '+s.data.houses.length+' 套候选</button></div>';
+  return cityDrawing();
+}
+function cityDrawing(){
+  // 纯装饰性城市线稿，不代表实际地图或任何楼盘的位置。
+  const skyline='<path d="M0 133V99H27V70H51V88H74V58L97 47V97H119V62H134V35H149V75H174V68H182V60H198V88H215V50H240V95H265V71H286V94H315V80H342V52H362V93H392V85H429V58H452V90H498V68H527V94H560V78H577V44H596V90H621V61H648V78H680V133Z" fill="#e2efea"/>';
+  const tower='<g transform="translate(132 8)" stroke-linejoin="round" stroke="#408275" stroke-width="1.65" fill="#f5faf6">'+
+    '<path fill="#d0e8df" d="M-30 103V74H-24V50H-17V29H17V50H24V74H30V103Z"/>'+
+    '<path d="M-19 46V33H19V46M-22 64V51H22V64M-26 82V69H26V82M-29 103V87H29V103" fill="#fbf5e9"/>'+
+    '<path d="M-25 30Q-11 33 0 13Q11 33 25 30L17 36H-17Z M-32 47Q-19 50-12 40H12Q19 50 32 47L22 54H-22Z M-36 65Q-25 67-15 58H15Q25 67 36 65L26 72H-26Z M-41 82Q-29 84-20 76H20Q29 84 41 82L29 89H-29Z" fill="#599687"/>'+
+    '<path d="M0 4V16M-24 90V102M-14 90V102M-5 90V102M5 90V102M14 90V102M24 90V102M-21 72V79M21 72V79M-17 54V60M17 54V60M-14 36V42M14 36V42M-35 103H35L42 110H-42Z"/><circle cy="9" r="2" fill="#da9a64"/></g>';
+  return '<div class="city-hero"><svg viewBox="0 0 680 168" fill="none" aria-hidden="true">'+
+    '<circle cx="488" cy="51" r="30" fill="#f7d3ae"/><path d="M269 35H345M303 28H358M42 24H80M567 23H630" stroke="#d6e8e2" stroke-width="2" stroke-linecap="round"/>'+
+    skyline+'<g fill="#c4dfd7"><path d="M0 133V110H58V88H84V100H122V109H159V92H189V103H255V133ZM289 132V106H320V86H331V107H360V95H424V107H459V80H474V107H533V97H604V82H613V105H659V91H680V133Z"/></g>'+
+    (s.city.id===WUHAN.id?tower:'')+
+    '<path d="M0 113Q25 93 55 104Q104 115 158 113Q212 110 245 133H0Z" fill="#8fbfac"/>'+
+    '<g stroke="#538e82" stroke-width="2" stroke-linejoin="round"><path d="M186 120H680M196 106H680M222 106l16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14 16-14"/>'+
+    '<path d="M276 121H295L292 135H279ZM442 121H461L458 135H445ZM601 121H620L617 135H604Z" fill="#b2d5ca"/></g>'+
+    '<path d="M0 134H680M54 145H186M127 151H240M330 142H387M420 150H540M493 156H573M628 143H664" stroke="#9dc7bb" stroke-width="2" stroke-linecap="round"/>'+
+    '<path d="M355 45q7-2 9 4q3-6 10-7M383 33q7-2 9 4q3-6 10-7" stroke="#50877c" stroke-width="1.6" stroke-linecap="round"/></svg></div>';
+}
+$('list').addEventListener('click',event=>{
+  if(personal()&&event.target.closest('#allAreas'))selectArea('');
+});
+function cityEditor(kind){
+  if(!personal())return;
+  const item=kind==='append'?s.data.houses.find(x=>x.id===s.selected):null;
+  if(kind==='append'&&!item)return;
+  const district=item?.district??(s.areas.length===1&&s.areas[0]!==UNSPECIFIED?s.areas[0]:'');
+  const areas=s.city.districts;
+  const today=localDay();
+  const number=(key,label,min,max)=>'<label>'+label+'<input type="number" name="'+key+'" min="'+min+'" max="'+max+'" step="1" inputmode="numeric"></label>';
+  const trip=i=>'<label>实测日期 '+i+'<input type="date" name="day'+i+'" max="'+today+'"></label>'+number('t'+i,'门到门通勤 '+i+'（分）',1,480);
+  editorType=kind;
+  $('editor').classList.add('city-editor');
+  $('eheading').textContent=s.city.name+' · '+(item?'追加资料':'新增候选');
+  $('err').textContent='';
+  $('fields').innerHTML='<label>候选昵称 *<input name="name" maxlength="28" value="'+h(item?.name)+'" placeholder="用简称区分房源" required></label>'+
+    '<label>行政区'+(areas.length?'<select name="district"><option value="">暂未确定</option>'+areas.map(a=>'<option'+(a===district?' selected':'')+'>'+h(a)+'</option>').join('')+'</select>':
+    '<input name="district" maxlength="24" value="'+h(district)+'" placeholder="可留空">')+'</label>'+
+    '<label>片区或商圈<input name="area" maxlength="32" value="'+h(item?.area)+'" placeholder="可填开发区、板块等"></label>'+
+    '<label>资料来源<input name="source" maxlength="40" placeholder="如实地笔记，留空自动编号"></label>'+
+    '<label class="full">材料原句或看房笔记 *<textarea name="quote" rows="2" maxlength="400" placeholder="记下原句或亲身感受，避免姓名、门牌和联系方式" required></textarea></label>'+
+    '<div class="full meta-fields" id="entryMeta">'+metaFields('entry',{})+'</div>'+
+    '<div class="full triple">'+number('ask','挂牌（万）',1,100000)+number('reserve','预留（万）',0,100000)+number('rooms','卧室（间）',0,20)+'</div>'+
+    '<label>挂牌或记录日期<input name="date" type="date" max="'+today+'" value="'+today+'" required></label>'+
+    (item?'<label class="checkline"><input type="checkbox" name="replace" value="yes">确认新挂牌取代旧价</label>':'')+
+    '<details class="full" id="routeDetails"><summary>补充通勤实测（选填）</summary>'+
+    (familyOn()?tripFields(today):'<div class="fields">'+trip(1)+trip(2)+'</div>')+
+    '<small>每处取近 30 天两个不同工作日的较慢值。可分次补录。</small></details>';
+  $('formnote').textContent='只有标为“已核实”的数值才参与比较。'+(item?'留空沿用旧值，填写预留和卧室表示更正。':'星号为必填，未知金额请留空。');
+  $('fields').querySelectorAll('input').forEach(el=>el.oninvalid=()=>{if(el.closest('details'))el.closest('details').open=true;});
+  $('editor').showModal();
+  $('entry').elements[item?'quote':'name'].focus();
+}
+function commitCity(fields){
+  const today=localDay();
+  stage().date=today;
+  let row;
+  try{
+    Object.assign(fields,readMeta($('entry')));
+    if(familyOn()){
+      fields.routes=readTrips($('entry'));
+      for(const key of Object.keys(fields))if(/^route\d+(day|t)[12]$/.test(key))delete fields[key];
+    }
+    if(fields.replace&&!fields.ask)throw new Error('确认取代旧价时请填入新的挂牌价。');
+    row=addCityEntry(s,{cityId:s.city.id,target:editorType==='append'?s.selected:'',known:today,fields});
+  }catch(error){$('err').textContent=error.message;return;}
+  s.message=fields.verification==='verified'?'':'这条资料已保存。标为“已核实”后，数值才会用于比较。';
+  if(!inArea(s,row)){
+    s.areas.push(row.district||UNSPECIFIED);
+    s.message='已将“'+(row.district||UNSPECIFIED)+'”加入当前筛选，方便查看刚录入的候选。';
+  }
+  const valid=areaOptions(s);
+  s.areas=s.areas.filter(a=>valid.includes(a));
+  $('editor').close();render();saveCity();
+}
+$('cityUndo').onclick=()=>{
+  if(!personal())return;
+  if(!s.record.length)return;
+  const last=s.record.at(-1).fields.name;
+  if(!confirm('撤销本城最后一次候选录入“'+last+'”？该次录入的资料和标签也会一并移除，独立资料仍会保留。'))return;
+  undoCity(s);s.message='';render();saveCity();
+};
+$('cityAdd').onclick=()=>cityEditor('new');
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&personal()&&stage().date!==localDay())render();
+});
+
+
+ // 资料库与候选比较共享同一份城市资料。核实针对原始录入，标签只用于组织和检索。
+const familyOn=()=>personal()&&s.data.workplaces.length>0;
+const placeLabel=p=>[p.member,p.name].filter(Boolean).join(' · ');
+const placeTotalWeight=places=>places.reduce((n,p)=>n+p.weight,0);
+const weightShare=(weight,total)=>total?Math.round(1000*weight/total)/10:0;
+const optionList=(pairs,selected)=>pairs.map(([v,t])=>`<option value="${h(v)}"${v===selected?' selected':''}>${h(t)}</option>`).join('');
+const uniqueKey=prefix=>prefix+crypto.randomUUID();
+const homeName=id=>s.data.houses.find(x=>x.id===id)?.name||'';
+const statusText=state=>`<span class="tag check-${h(state)}">${h(VERIFICATIONS[state])}</span>`;
+const tagCounts=items=>{
+  const counts=new Map();
+  for(const item of items)for(const tag of item.tags)counts.set(tag,(counts.get(tag)||0)+1);
+  return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'zh-CN'));
+};
+// 同一地点只计一次。优先补查有已核实地点依据的待核候选，不改变资格。
+function homeMatches(items,places){
+  const idsByHome=new Map();
+  for(const item of items){
+    if(!item.houseId||item.verification!=='verified')continue;
+    if(!idsByHome.has(item.houseId))idsByHome.set(item.houseId,new Set());
+    for(const id of item.nearby)idsByHome.get(item.houseId).add(id);
+  }
+  return new Map([...idsByHome].map(([id,ids])=>[id,places.filter(p=>ids.has(p.id))]));
+}
+function orderedRows(){
+  const byId=new Map(model.rows.map(x=>[x.id,x]));
+  const pending=model.rows.filter(x=>x.state==='待核');
+  if(familyOn()){
+    const weight=x=>placeTotalWeight(homeMatchesById.get(x.id)||[]);
+    pending.sort((a,b)=>weight(b)-weight(a));
+  }
+  return [...model.order,...model.incomplete].map(id=>byId.get(id)).concat(pending,model.rows.filter(x=>x.state==='超限'));
+}
+let captureOwner=null,editId='',activeItems=[],homeMatchesById=new Map(),landingCount=24;
+function metaFields(prefix,item){
+  const selected=item.nearby||[],tags=Array.isArray(item.tags)?item.tags.join('，'):item.tags||'';
+  const buttons=s.data.workplaces.map(p=>`<label class="near-option">
+    <input name="nearby" type="checkbox" value="${h(p.id)}"${selected.includes(p.id)?' checked':''}>
+    <span>${h(placeLabel(p))}</span></label>`).join('');
+  return `<label class="tagInput">自定义标签
+      <input name="tags" id="${prefix}Tags" list="tagChoices" autocomplete="off" value="${h(tags)}" placeholder="如 地铁规划、实地体验，用逗号分隔">
+    </label>
+    <label>核实状态<select name="verification" id="${prefix}Verification">${optionList(Object.entries(VERIFICATIONS),item.verification||'pending')}</select></label>
+    <div class="full tagPreview flex">${tagButtons(tags)}</div>
+    ${buttons?`<fieldset class="full near-group"><legend>靠近哪些工作地点？<small> 选填，可多选</small></legend><div class="flex">${buttons}</div></fieldset>`:''}`;
+}
+function tagButtons(raw){
+  let names;
+  try{names=normalizeTags(raw);}catch(err){return `<small class="formError">${h(err.message)}</small>`;}
+  return names.map((name,i)=>`<button type="button" class="chip" data-remove-label="${i}" aria-label="移除标签 ${h(name)}">#${h(name)} ×</button>`).join('');
+}
+document.addEventListener('input',e=>{
+  if(!e.target.matches('.meta-fields [name=tags]'))return;
+  e.target.closest('.meta-fields').querySelector('.tagPreview').innerHTML=tagButtons(e.target.value);
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-remove-label]');
+  if(!t)return;
+  const input=t.closest('.meta-fields').querySelector('[name=tags]');
+  input.value=normalizeTags(input.value).filter((_,i)=>i!==Number(t.dataset.removeLabel)).join('，');
+  input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();
+});
+function readMeta(form){
+  const data=new FormData(form);
+  return materialMeta({tags:data.get('tags'),verification:data.get('verification'),nearby:data.getAll('nearby')});
+}
+function sourceFields(item){
+  return `<label>来源（选填）<input name="source" maxlength="200" placeholder="例如业主访谈、网页标题" value="${h(item.source)}"></label>
+    <label>资料日期<input name="date" type="date" required max="${localDay()}" value="${h(item.date||localDay())}"></label>
+    <label class="full">关联候选（选填）<select name="houseId">${optionList([['','暂不关联'],...s.data.houses.map(x=>[x.id,x.name])],item.houseId)}</select></label>`;
+}
+function cacheCapture(){
+  if(!captureOwner)return;
+  const data=new FormData($('capture'));
+  captureOwner.draft={...Object.fromEntries(data),nearby:data.getAll('nearby'),expanded:$('moreInfo').open};
+}
+function fillCapture(){
+  const draft=s.draft||{};
+  captureOwner=s;
+  $('captureQuote').value=draft.quote||'';
+  $('captureMeta').innerHTML=metaFields('capture',draft);
+  $('captureMore').innerHTML=sourceFields(draft);
+  $('moreInfo').open=!!draft.expanded;
+  $('captureError').textContent='';
+  $('captureMore').querySelector('[name=date]').oninvalid=()=>$('moreInfo').open=true;
+}
+function currentNote(form,id){
+  const data=new FormData(form);
+  return {id,cityId:s.city.id,quote:data.get('quote'),date:data.get('date'),houseId:data.get('houseId'),
+    source:data.get('source'),...readMeta(form)};
+}
+function afterLibraryChange(message){
+  s.message=message;render();saveCity();
+}
+$('capture').onsubmit=e=>{
+  e.preventDefault();
+  try{
+    stage().date=localDay();
+    const note=upsertNote(s,currentNote($('capture'),uniqueKey('N')));
+    s.draft=null;fillCapture();resetQueries();
+    afterLibraryChange('资料已收录 · '+VERIFICATIONS[note.verification]);
+  }catch(error){$('captureError').textContent=error.message;}
+};
+function pageTo(next){
+  if(!personal())return;
+  cacheCapture();s.page=next;s.message='';
+  render();
+}
+$('libraryTab').onclick=()=>pageTo('library');
+$('compareTab').onclick=()=>pageTo('compare');
+function paintProject(mine){
+  const browsing=mine&&s.page!=='compare';
+  $('comparison').hidden=browsing;$('library').hidden=!browsing;
+  $('save').textContent=browsing?'导出资料':'导出复看单';
+  if(!mine){
+    captureOwner=null;activeItems=[];
+    $('captureQuote').value='';$('captureMeta').replaceChildren();$('captureMore').replaceChildren();
+    return;
+  }
+  if(captureOwner!==s){
+    fillCapture();resetQueries();$('libraryOrder').value='priority';
+  }else{
+    const selected=$('capture').elements.houseId;
+    const id=selected.value;
+    selected.innerHTML=optionList([['','暂不关联'],...s.data.houses.map(x=>[x.id,x.name])],id);
+  }
+  activeItems=libraryItems(s);
+  homeMatchesById=homeMatches(activeItems,s.data.workplaces);
+  $('libraryTotal').textContent=activeItems.length;
+  $('placeTotal').textContent=s.data.workplaces.length;
+  $('homeTotal').textContent=s.data.houses.length;
+  $('libraryTab').setAttribute('aria-pressed',browsing);
+  $('compareTab').setAttribute('aria-pressed',!browsing);
+  $('tagChoices').innerHTML=tagCounts(activeItems).map(([tag])=>`<option value="${h(tag)}"></option>`).join('');
+  if(browsing){
+    paintQueries();paintLibrary();paintFamilyCard();paintVerification();
+  }
+}
+function setPicker(id,pairs){
+  const picker=$(id);
+  picker.innerHTML=optionList(pairs,picker.value);
+}
+function paintQueries(){
+  setPicker('verifyFilter',[['','全部状态'],...Object.entries(VERIFICATIONS)]);
+  setPicker('tagFilter',[['','全部标签'],...tagCounts(activeItems).map(([tag,n])=>[tag,`${tag} (${n})`])]);
+  setPicker('houseFilter',[['','全部候选'],...s.data.houses.map(x=>[x.id,x.name])]);
+  setPicker('placeFilter',[['','全部地点'],...s.data.workplaces.map(x=>[x.id,placeLabel(x)])]);
+  $('houseFilter').hidden=!s.data.houses.length;$('placeFilter').hidden=!familyOn();
+  $('libraryOrder').hidden=!familyOn();
+}
+const queryIds=['libraryQuery','tagFilter','verifyFilter','houseFilter','placeFilter'];
+function resetQueries(){
+  for(const id of queryIds)$(id).value='';
+  landingCount=24;
+}
+function queriedItems(){
+  const filtered=filterMaterials(activeItems,{query:$('libraryQuery').value,tag:$('tagFilter').value,
+    verification:$('verifyFilter').value,houseId:$('houseFilter').value});
+  const place=$('placeFilter').value;
+  return sortLibrary(place?filtered.filter(x=>x.nearby.includes(place)):filtered,s.data.workplaces,$('libraryOrder').value==='priority');
+}
+function paintLibrary(){
+  const list=queriedItems(),count=activeItems.length;
+  $('found').textContent=list.length+' / '+count+' 条';$('save').disabled=!list.length;
+  $('clearQuery').hidden=!queryIds.some(k=>$(k).value);
+  $('extraQuery').hidden=!count||(!familyOn()&&!s.data.houses.length&&$('clearQuery').hidden);
+  $('moreNotes').hidden=list.length<=landingCount;
+  $('libraryList').innerHTML=list.length?list.slice(0,landingCount).map(materialCard).join(''):count?
+    '<p class="empty">没有符合当前筛选的资料，试试清空筛选。</p>':
+    '<div class="libraryBlank">'+cityDrawing()+'<p>还没有资料。可以从一条网上看到的消息开始。</p></div>';
+}
+for(const id of [...queryIds,'libraryOrder'])$(id).addEventListener(id==='libraryQuery'?'input':'change',()=>{
+  landingCount=24;paintLibrary();
+});
+$('clearQuery').onclick=()=>{resetQueries();paintLibrary();};
+$('moreNotes').onclick=()=>{landingCount+=24;paintLibrary();};
+function nearBadges(item){
+  const hits=s.data.workplaces.filter(p=>item.nearby.includes(p.id));
+  if(!hits.length)return '';
+  const weight=nearbyWeight(item,hits);
+  return `<div class="proximity">靠近 ${h(hits.map(placeLabel).join('、'))}${weight?' · 关联权重 '+weightShare(weight,placeTotalWeight(s.data.workplaces))+'%':' · 未计入偏好排序'}</div>`;
+}
+function materialCard(item){
+  const title=item.source||(item.kind==='note'?'随手收集':'候选资料');
+  const priority=nearbyWeight(item,s.data.workplaces);
+  const tags=item.tags.map(name=>`<button class="chip" data-tag="${h(name)}">#${h(name)}</button>`).join('');
+  const house=item.houseId?`<button class="chip linked" data-home="${h(item.houseId)}">↗ ${h(homeName(item.houseId))}</button>`:'';
+  const body=h(item.quote);
+  return `<article class="material${priority?' priority':''}" data-material="${h(item.id)}">
+    <div class="flex across">
+      <div class="flex m-source">${statusText(item.verification)}<b>${h(title)}</b><small>${h(item.date)}</small></div>
+      <button class="quietBtn" data-edit="${h(item.id)}" aria-label="编辑资料 ${h(title)}">编辑</button>
+    </div>
+    ${item.quote.length>240?`<details class="longNote"><summary>${h(item.quote.slice(0,150))}… 展开原文</summary><p>${body}</p></details>`:`<p>${body}</p>`}
+    ${nearBadges(item)}
+    ${tags||house?`<div class="flex chips">${tags}${house}</div>`:''}
+  </article>`;
+}
+function paintVerification(){
+  const rows=Object.entries(VERIFICATIONS).map(([v,label])=>[v,label,activeItems.filter(item=>item.verification===v).length]);
+  $('verifyOverview').innerHTML=`<div class="checkGrid">${rows.map(([v,label,n])=>`<button data-state="${v}" class="count-${v}"><strong>${n}</strong>${label}</button>`).join('')}</div>
+    <p class="small">点状态查看相关资料。自定义标签只用于分类，核实状态会影响计算。</p>`;
+}
+$('verifyOverview').onclick=e=>{
+  const b=e.target.closest('[data-state]');if(!b)return;
+  resetQueries();$('verifyFilter').value=b.dataset.state;paintLibrary();
+  $('archiveTitle').scrollIntoView({block:'nearest'});
+};
+$('libraryList').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const {tag,edit,home}=b.dataset;
+  if(tag){$('tagFilter').value=tag;paintLibrary();}
+  if(edit)openMaterial(edit);
+  if(home){
+    const row=s.data.houses.find(x=>x.id===home);
+    if(!row)return;
+    if(!inArea(s,row))s.areas=[];
+    s.selected=home;pageTo('compare');saveCity();
+  }
+};
+function structuredValues(item){
+  const house=s.data.houses.find(x=>x.id===item.houseId);
+  const rows=house.records.filter(r=>r.id.startsWith(item.id+'.')&&r.field!=='memo');
+  if(!rows.length)return '';
+  const values=rows.map(r=>{
+    const note=r.supersedes?.length?' · 更正 '+r.supersedes.join('、'):'';
+    return `<li>${h(r.date)}${h(cityValue(r))}${h(note)}</li>`;
+  }).join('');
+  return `<div class="verification-list"><b>本次一起核实的数值</b><ul>${values}</ul>
+    <p class="small">确认后仍需检查时效和冲突。若只核实了一部分，请分开追加。</p></div>`;
+}
+function openMaterial(id){
+  const item=activeItems.find(m=>m.id===id);
+  if(!item)return;
+  editId=id;
+  const note=item.kind==='note';
+  $('editHeading').textContent=note?'编辑资料':'核实候选资料 · '+homeName(item.houseId);
+  $('materialError').textContent='';
+  $('materialContent').innerHTML=note?
+    `<label>原文或网址<textarea name="quote" rows="4" required maxlength="8000">${h(item.quote)}</textarea></label>`:
+    `<div class="choice"><small>${h(item.source)} · ${h(item.date)}</small><p>${h(item.quote)}</p></div>`+structuredValues(item);
+  $('materialMeta').innerHTML=metaFields('edit',item);
+  $('materialMore').innerHTML=note?sourceFields(item):'';
+  $('deleteMaterial').hidden=!note;
+  $('materialHint').textContent=note?'如关联候选，原文会显示在它的资料里。原文中的数字不会自动用于比较。':
+    '核实状态适用于这次录入的全部数值，仅已核实的数值用于计算。更正价格等原始数据请到候选中追加资料。';
+  $('editMaterial').showModal();
+}
+$('cancelMaterial').onclick=()=>$('editMaterial').close();
+$('materialForm').onsubmit=e=>{
+  e.preventDefault();
+  const item=activeItems.find(x=>x.id===editId);
+  if(!item)return;
+  try{
+    stage().date=localDay();
+    if(item.kind==='entry')setEntryMeta(s,item.id,readMeta(e.currentTarget));
+    else upsertNote(s,currentNote(e.currentTarget,item.id));
+    $('editMaterial').close();afterLibraryChange('修改已应用，相关判断已更新。');
+  }catch(error){$('materialError').textContent=error.message;}
+};
+$('deleteMaterial').onclick=()=>{
+  if(!confirm('从本城资料库删除这条原文和标签？此操作不能撤销。'))return;
+  s.materials=s.materials.filter(note=>note.id!==editId);
+  $('editMaterial').close();afterLibraryChange('资料已删除。');
+};
+function paintLabels(){
+  $('labelsError').textContent='';
+  $('labelRows').innerHTML=tagCounts(activeItems).map(([name,n])=>
+    `<form class="labelRow" data-original="${h(name)}">
+       <input aria-label="修改标签 ${h(name)}" value="${h(name)}" required>
+       <small>${n} 条</small><button class="sub" type="submit">重命名</button><button class="sub dangerText" type="button">删除</button>
+     </form>`).join('')||'<p class="empty">暂无标签。收集或编辑资料时可以填写多个标签。</p>';
+}
+$('tagsManage').onclick=()=>{paintLabels();$('labelsDialog').showModal();};
+$('labelsDone').onclick=()=>$('labelsDialog').close();
+function modifyLabels(form,drop){
+  const old=form.dataset.original,value=drop?'':form.querySelector('input').value.trim();
+  if(!drop&&!value){$('labelsError').textContent='请先填写新的标签名。';return;}
+  if(drop&&!confirm('从本城全部资料移除“'+old+'”？原文与核实状态会保留。'))return;
+  try{
+    const count=renameCityTag(s,old,value);
+    if($('tagFilter').value===old)$('tagFilter').value='';
+    afterLibraryChange('已更新 '+count+' 条资料的标签。');paintLabels();
+  }catch(error){$('labelsError').textContent=error.message;}
+}
+$('labelRows').onsubmit=e=>{e.preventDefault();modifyLabels(e.target,false);};
+$('labelRows').onclick=e=>{
+  if(e.target.closest('button[type=button]'))modifyLabels(e.target.closest('form'),true);
+};
+function paintFamilyCard(){
+  const places=s.data.workplaces,total=placeTotalWeight(places);
+  $('editPlaces').textContent=places.length?'调整偏好':'＋ 添加工作地点';
+  $('familyOverview').innerHTML=!places.length?
+    `<div class="familyLead"><h3>一家人，通勤怎么取舍？</h3><p>分别填写工作地点和重要程度。收集资料时可以标记它靠近哪些地点。</p></div>
+    <p class="small">例如两处权重设为 7 和 3，靠近前者的已核实资料会优先展示。</p>`:
+    `<div class="locations">${[...places].sort((a,b)=>b.weight-a.weight).map(p=>{
+      const share=weightShare(p.weight,total);
+      return `<div class="place-stat">
+        <div class="flex across"><b>${h(placeLabel(p))}</b><strong>${share}%</strong></div>
+        <div class="meter"><i style="width:${share}%"></i></div>
+        <small>单程 ≤ ${p.limit??base().commuteMin} 分钟 · ${activeItems.filter(x=>x.nearby.includes(p.id)&&x.verification==='verified').length} 条已核实的附近资料</small></div>`;
+    }).join('')}</div>
+    <p class="small">按你标记的附近地点合计权重，优先展示已核实的相关资料。比较候选时，每处通勤都要达标。</p>`;
+}
+function addPlaceRow(p={}){
+  const row=document.createElement('div');
+  row.className='placeEdit';row.dataset.id=p.id||uniqueKey('W');
+  row.innerHTML=`<div class="flex across"><b class="placeIndex"></b><button class="quietBtn dangerText" type="button" data-delete-place>移除</button></div>
+   <div class="placeFields">
+    <label>成员（选填）<input name="member" value="${h(p.member)}" maxlength="20" placeholder="如 伴侣"></label>
+    <label>工作地点简称<input name="name" value="${h(p.name)}" maxlength="36" required placeholder="如 光谷广场"></label>
+    <label>权重 1–100<input name="weight" type="number" min="1" max="100" value="${p.weight??50}" inputmode="numeric" required></label>
+    <label>单程上限（分）<input name="limit" type="number" min="1" max="480" value="${p.limit??''}" inputmode="numeric" placeholder="默认 ${base().commuteMin}"></label>
+   </div>`;
+  $('placeRows').append(row);
+  return row;
+}
+function collectPlaces(){
+  return Array.from($('placeRows').children,row=>{
+    const fields=Object.fromEntries([...row.querySelectorAll('input')].map(el=>[el.name,el.value.trim()]));
+    return {id:row.dataset.id,...fields};
+  });
+}
+function previewWeights(){
+  const rows=collectPlaces(),total=rows.reduce((sum,row)=>sum+Number(row.weight),0);
+  Array.from($('placeRows').children).forEach((el,i)=>{
+    el.querySelector('.placeIndex').textContent='地点 '+(i+1)+' · 占比 '+weightShare(Number(rows[i].weight),total)+'%';
+  });
+  const out=$('placePreview');
+  out.textContent='所有地点都要在各自上限内。通过后，按实测时间的加权平均值从短到长比较。';
+  if(!rows.length){out.textContent='保存后使用原来的单程通勤规则，已移除地点的数据不再参与计算。';return;}
+  let places;
+  try{places=normalizeWorkplaces(rows);}catch{return;}
+  const visible={...s.data,workplaces:places,houses:s.data.houses.filter(x=>inArea(s,x))};
+  const result=run(visible,{date:localDay()});
+  const best=sortLibrary(activeItems,places).find(x=>nearbyWeight(x,places)>0);
+  const hint=best?'优先资料 · '+best.quote.slice(0,54)+(best.quote.length>54?'…':''):'';
+  const rank=result.eligible.map(id=>result.rows.find(x=>x.id===id)).map(x=>x.name+' '+x.commute+' 分').join(' → ');
+  const caption=visible.houses.length?'原条件下的复看顺序 · '+(rank||'没有全部达标的候选'):'';
+  if(caption||hint)out.textContent=[hint,caption].filter(Boolean).join('\n');
+}
+function editWorkplaces(){
+  $('placesError').textContent='';
+  $('placeRows').replaceChildren();
+  const places=s.data.workplaces;
+  for(const p of places)addPlaceRow(p);
+  if(!places.length)addPlaceRow();
+  $('defaultLimit').textContent='本城默认单程上限 '+base().commuteMin+' 分钟';
+  previewWeights();$('placesDialog').showModal();
+  if(!places.length)$('placeRows').querySelector('input[name=name]').focus();
+}
+$('editPlaces').onclick=$('familyTab').onclick=editWorkplaces;
+$('placesCancel').onclick=()=>$('placesDialog').close();
+$('addPlace').onclick=()=>{const row=addPlaceRow();previewWeights();row.querySelector('input[name=name]').focus();};
+$('placeRows').onclick=e=>{
+  const b=e.target.closest('[data-delete-place]');
+  if(b){b.closest('.placeEdit').remove();previewWeights();}
+};
+$('placeRows').oninput=previewWeights;
+$('placesForm').onsubmit=e=>{
+  e.preventDefault();
+  try{
+    const next=normalizeWorkplaces(collectPlaces());
+    const removed=s.data.workplaces.filter(p=>!next.some(n=>n.id===p.id));
+    if(removed.length&&!confirm('将移除 '+removed.map(placeLabel).join('、')+'。历史实测仍保留，相关的附近标记不再用于排序。'))return;
+    cacheCapture();
+    s.data.workplaces=next;fillCapture();$('placesDialog').close();
+    afterLibraryChange('已更新家庭通勤偏好。'+(next.length?'未指定目的地的旧通勤记录不参与家庭计算。':''));
+  }catch(error){$('placesError').textContent=error.message;}
+};
+function tripFields(today){
+  return s.data.workplaces.map((p,index)=>{
+    const keys=[1,2].map(i=>`<label>实测日期 ${i}<input type="date" name="route${index}day${i}" max="${today}"></label>
+      <label>通勤 ${i}（分）<input type="number" name="route${index}t${i}" min="1" max="480" inputmode="numeric"></label>`).join('');
+    return `<fieldset class="routeInput" data-workplace="${h(p.id)}"><legend>${h(placeLabel(p))} · 上限 ${p.limit??base().commuteMin} 分钟</legend><div class="fields">${keys}</div></fieldset>`;
+  }).join('');
+}
+function readTrips(form){
+  return s.data.workplaces.map((p,index)=>{
+    const route={workplaceId:p.id,label:placeLabel(p)};
+    for(const key of ['day1','day2','t1','t2'])route[key]=form.elements['route'+index+key].value;
+    return route;
+  }).filter(r=>r.t1||r.t2||r.day1||r.day2);
+}
+function routeBreakdown(x){
+  const total=placeTotalWeight(x.routes);
+  const rows=x.routes.map(r=>{
+    const obs=r.basis.map(id=>x.visible.find(record=>record.id===id)?.value).filter(Number.isFinite);
+    const measured=obs.length===2?obs.join(' / ')+' → '+r.minutes+' 分钟':obs.length?'已测 '+obs[0]+' 分钟，还差 1 天':'缺少 2 天实测';
+    return `<div class="routeLine">
+       <div class="flex across"><b>${h(placeLabel(r))}</b><span>${weightShare(r.weight,total)}%</span></div>
+       <small class="${r.minutes!==null&&r.minutes>r.limit?'formError':''}">${measured} · 上限 ${r.limit} 分钟</small>
+     </div>`;
+  }).join('');
+  const math=x.commute===null?'每处需近 30 天两个不同工作日的已核实记录。':
+    '('+x.routes.map(r=>r.minutes+' × '+r.weight).join(' + ')+') ÷ '+total+' ≈ '+x.commute+' 分钟';
+  return `<div class="line">家庭加权通勤<b>${pretty(x.commute,' 分钟')}</b></div><div class="reasonblock">${rows}<small>${h(math)}</small></div>`;
+}
+function entryBadge(record){
+  const id=record.id.split('.')[0];
+  return `<div class="flex chips">${statusText(record.verification)}
+    ${record.tags.map(tag=>`<span class="chip">#${h(tag)}</span>`).join('')}
+    <button class="quietBtn" data-edit="${h(id)}">修改标签与核实状态</button></div>`;
+}
+function homeProximity(id){
+  if(!familyOn())return '';
+  const hits=homeMatchesById.get(id)||[];
+  return hits.length?`<span class="reason nearLabel">邻近 ${h(hits.map(p=>p.name).join('、'))} · 权重 ${weightShare(placeTotalWeight(hits),placeTotalWeight(s.data.workplaces))}%</span>`:'';
+}
+function relatedBlock(x){
+  const matches=activeItems.filter(m=>m.houseId===x.id);
+  const notes=matches.filter(m=>m.kind==='note');
+  const pending=matches.filter(m=>m.kind==='entry'&&m.verification!=='verified').length;
+  return `${pending?`<p class="small formError">${pending} 份候选资料未经核实或存在争议，数值未参与判断。</p>`:''}
+    <button class="quietBtn" data-library="${h(x.id)}">查看关联资料 ${matches.length} 条 →</button>
+    ${notes.length?`<details><summary>关联原文与笔记 · ${notes.length} 条</summary>${notes.map(item=>`<div class="evidence">
+    <div class="flex">${statusText(item.verification)}<small>${h(item.date)} · ${h(item.source||'随手收集')}</small></div>
+    <p>${h(item.quote)}</p>${nearBadges(item)}<button class="quietBtn" data-edit="${h(item.id)}">编辑资料</button></div>`).join('')}</details>`:''}`;
+}
+$('info').addEventListener('click',e=>{
+  if(!personal())return;
+  const b=e.target.closest('[data-edit],[data-library]');if(!b)return;
+  if(b.dataset.edit)openMaterial(b.dataset.edit);
+  if(b.dataset.library){
+    resetQueries();pageTo('library');$('houseFilter').value=b.dataset.library;paintLibrary();
+    $('archiveTitle').scrollIntoView({block:'start'});
+  }
+});
+function exportLibrary(){
+  const items=queriedItems();
+  if(!items.length)return;
+  const lines=[s.city.name+' · 购房资料 · '+localDay(),`当前筛选 ${items.length} / ${activeItems.length} 条。核实状态与地点关联由用户标记。`,''];
+  for(const item of items){
+    const near=s.data.workplaces.filter(p=>item.nearby.includes(p.id)).map(placeLabel);
+    lines.push([item.date,item.source||'随手收集',VERIFICATIONS[item.verification],homeName(item.houseId)].filter(Boolean).join(' · '));
+    if(item.tags.length)lines.push('标签 · '+item.tags.join('、'));
+    if(near.length)lines.push('附近地点 · '+near.join('、'));
+    lines.push(item.quote,'');
+  }
+  const file=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));
+  const a=document.createElement('a');a.href=file;a.download='择境-'+s.city.name+'资料-'+localDay()+'.txt';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(file),1200);
+}
+
+ function resetForm(){
+    if(personal())resetCityFields();
+    bkeys.forEach((k,i)=>$(k).value=s.inputs[i]);
+    const p=s.plan[s.stage];
+    $('notes').value=p?.words||'';
+    $('action').value=p?.action||'先核实信息';
+    render();
+ }
+ function keepPlan(){
+    s.plan[s.stage]={words:$('notes').value,action:$('action').value};
+    if(personal())saveCity();
+ }
+ function showStage(i){
+    if(i<0||i>=s.data.stages.length)return;
+    keepPlan();s.stage=i;resetForm();
+ }
+ function branch(){
+   const [b,t,q]=s.inputs;
+   return {budgetWan:b,commuteMin:t,weights:[q,80-q,20]};
+ }
+ function render(){
+   const example=demo(),mine=personal(),p=branch(),baseP=base();
+   if(mine)stage().date=localDay();
+   const visibleData={...s.data,houses:s.data.houses.filter(x=>mine?inArea(s,x):(x.added||0)<=s.stage)};
+   const here=(opt={})=>run(visibleData,{date:stage().date,profile:opt});
+   const initial=here();model=here(p);
+   if(!selection())s.selected=model.rows[0]?.id||'';
+   for(const id of ['cityBar','cityFields','cityTools'])$(id).hidden=!mine;
+   for(const id of ['stages','exerciseSliders','selectHint'])$(id).hidden=mine;
+   $('save').disabled=mine&&!model.rows.length&&!$('notes').value.trim();
+   $('notesHint').textContent='只在当前页面保留，刷新会清空。导出文件包含当前条件、清单、依据编号和这条记录。';
+   $('cityTitle').textContent='这个周末，先复看哪两套？';
+   $('kicker').textContent=`${s.data.project}  /  ${stage().date}  /  虚构材料`;
+   $('subtitle').textContent='仅比较已录入的候选 · 3 卧起 · 工作日早高峰 · 复看参考';
+   const stages=$('stages');
+   if(stages.dataset.mode!==$('mode').value){
+      stages.innerHTML=s.data.stages.map((v,i)=>`<button data-i="${i}"><span>${dateText(v.date)}</span>${h(v.name)}</button>`).join('');
+      stages.dataset.mode=$('mode').value;
+   }
+   for(const b of stages.querySelectorAll('button'))b.setAttribute('aria-pressed',Number(b.dataset.i)===s.stage);
+   $('guide').hidden=example||mine;
+   $('guide').textContent='此处为手动练习。对照任务材料，先逐套录入第一批，切换到第二批后选择受影响的候选并追加材料。仅模拟虚构资料，请勿输入真实数据。';
+   $('practiceControls').hidden=example;$('wlabel').hidden=!example;
+   $('guide2').textContent='仅按硬条件分类，不设软分。';$('undo').disabled=!s.record.length;
+   $('bo').textContent=p.budgetWan+' 万';$('co').textContent=p.commuteMin+' 分钟';$('wo').textContent=p.weights[0]+'%';$('light').textContent='采光 '+p.weights[1]+'%';
+   $('quiet').setAttribute('aria-valuetext','安静 '+p.weights[0]+'%，采光 '+p.weights[1]+'%，户型 20%');
+   const db=example||mine?20:10,dt=example||mine?15:6;
+   $('boost').textContent='预算 +'+db+' 万';$('longer').textContent='通勤 +'+dt+' 分钟';
+   $('boost').setAttribute('aria-pressed',p.budgetWan===baseP.budgetWan+db);
+   $('longer').setAttribute('aria-pressed',p.commuteMin===baseP.commuteMin+dt);
+   const modified=p.budgetWan!==baseP.budgetWan||p.commuteMin!==baseP.commuteMin||p.weights[0]!==50;
+   $('scenarios').hidden=mine&&!s.data.houses.length&&!modified;
+   $('back').disabled=!modified;
+   $('defaultText').textContent=(modified?'正在试算 · 原条件 ':'原条件 · ')+baseP.budgetWan+' 万、'+baseP.commuteMin+' 分钟'+(example?'，安静 / 采光 / 户型 50 / 30 / 20':'');
+   const add=model.eligible.filter(id=>!initial.eligible.includes(id)),drop=initial.eligible.filter(id=>!model.eligible.includes(id));
+   const short=model.top.length?model.top:model.eligible;
+   $('lead').textContent=!model.rows.length?'从第一套候选开始':short.length?(example?'本周优先复看':'符合底线的有')+who(short):'暂时没有符合全部底线的候选';
+   let changes=[];
+   if(s.stage>0){
+     const then={...s.data,houses:s.data.houses.filter(x=>(x.added||0)<s.stage)};
+     const previous=run(then,{date:s.data.stages[s.stage-1].date,profile:p});
+     changes=diff(previous,model).map(d=>who([d.id])+' '+(d.from!==d.to?d.from+' → '+d.to:
+       d.fromTotal!==d.toTotal?pretty(d.fromTotal,' 万')+' → '+pretty(d.toTotal,' 万'):'核实项变化'));
+   }
+   $('change').textContent=changes.length?'同样条件下，较上批资料有变化 · '+changes.join('，'):'';
+   const news=[add.length?'新增 '+who(add):'',drop.length?'退出 '+who(drop):''].filter(Boolean).join('，');
+   $('delta').textContent=modified?'与同日原条件相比，'+(news?news+'。':'可复看名单不变。')+(!news&&example&&model.order.join()!==initial.order.join()?'偏好顺序发生变化。':''):example?stage().detail:model.rows.length?(changes.length?'':'按题目条件分类，确认原句后再追加材料。'):'请按题目填写，不预置答案。';
+   const d=model.rows.find(r=>r.id==='D');
+   $('situation').textContent=example&&s.stage===1?
+    (d?.fail.length?'松影台另有报价冲突，需要核实。':`松影台含预留为 398 或 408 万。${p.budgetWan>=398&&p.budgetWan<408?'这两种口径跨过预算线，':''}先确认当前挂牌。`):
+    example&&s.stage===2&&d.state==='可复看'?`松影台当前含预留 396 万，余量 ${p.budgetWan-396} 万。请再核必付项目和夜间噪声。`:'';
+   $('volume').textContent=`可复看 ${model.eligible.length} / ${model.rows.length} 套`;
+   $('method').textContent=example?'偏好值仅在硬条件全部达标后计算。与最高值相差不超过 3 分列为同批。金额含预留，通勤取两次较慢值。':'选择候选可查原句或追加资料。若关键报价冲突，即使放宽预算也要先解决冲突。';
+   $('projectNav').hidden=!mine;
+   if(mine)paintCity(modified);
+   paintProject(mine);
+   paintRows();
+   paintInfo();
+ }
+
+
+ function paintRows(){
+   const r=model.rows;
+   const seq=orderedRows().map(x=>x.id);
+   const head=`<div class="home labels" aria-hidden="true"><span>候选</span><span>含预留</span><span>${familyOn()?'加权通勤':'通勤'}</span><span>${demo()?'偏好':'卧室'}</span><span>资格与原因</span></div>`;
+   $('list').innerHTML=!seq.length?(personal()?cityEmpty():'<p class="empty">暂无记录。先新增一套，再查看完整的计算与引用。</p>'):head+seq.map(id=>{
+      const x=r.find(a=>a.id===id);
+      const selected=x.id===s.selected;
+      const mark=reasons(x)||(model.top.includes(x.id)?'优先批次':'符合底线');
+      return `<button class="home" data-id="${h(id)}" aria-pressed="${selected}">
+      <span><b>${h(x.name)}</b><span class="sid">${h(x.id)} · ${h(personal()?x.unit.split(' · ').slice(1).join(' · ')||UNSPECIFIED:x.unit.split(' · ')[0])}</span></span>
+      <span class="v">${pretty(x.total,' 万')}</span><span class="v">${pretty(x.commute,' 分钟')}</span>
+      <span class="v score">${demo()?(x.score!=null?x.score+' 分':'—'):pretty(x.rooms,' 卧')}</span>
+      <span>${status(x)}<span class="reason">${h(mark)}</span>${personal()?homeProximity(x.id):''}</span></button>`;
+   }).join('');
+ }
+ function evidence(x){
+   return `<div class="evidence ${x.usage==='历史'?'old':''}"><small><b>${h(x.id)}</b> · ${h(x.kind)}${personal()?h(cityValue(x)):''} · ${h(x.source)} · ${personal()?h(x.date):x.date.slice(5)}${x.known&&x.known!==x.date?'，'+x.known.slice(5)+' 收到':''} · ${h(x.field==='memo'?'仅供参考':x.usage)}</small><p>${h(x.quote)}</p>${personal()?entryBadge(x):''}</div>`;
+ }
+ function paintInfo(){
+   const x=selection(),out=$('info');
+   if(!x&&personal()){paintCityHelp(out);return;}
+   if(!x){out.innerHTML='<h2>判断依据</h2><p class="small">录入后点击候选，查看公式和支持材料。</p>';return;}
+   const p=model.profile,quotes=x.visible.filter(r=>r.field==='askWan'&&!r.copyOf).reverse(),others=x.visible.filter(r=>r.field!=='askWan'||r.copyOf);
+   const conflict=x.unknown.includes('挂牌价冲突');
+   const val=conflict&&x.reserve!==null?[...new Set(quotes.filter(q=>q.usage==='有效记录').map(q=>q.value+x.reserve))].sort((a,b)=>a-b).join(' 或 ')+' 万':pretty(x.total,' 万');
+   const total=personal()&&x.total===null&&!(conflict&&x.reserve!==null)?pretty(x.ask,' 万')+' + '+pretty(x.reserve,' 万'):x.total===null?val:x.ask+' + '+x.reserve+' = '+val;
+   const trip=x.visible.filter(t=>x.basis.tripMin.includes(t.id)).map(t=>t.value);
+   const why=x.fail.length?'需要满足的条件 · '+reasons(x):conflict?'先核对同一套房的挂牌范围、生效日与附加费用。没有采信更低的数字。':x.unknown.length?reasons(x):'剩余预算 '+(p.budgetWan-x.total)+(familyOn()?' 万。各工作地点均在各自的通勤上限内。':' 万，通勤余量 '+(p.commuteMin-x.commute)+' 分钟。');
+   const result=demo()&&x.ratings?`<div class="reasonblock">安静 ${x.ratings[0]} · 采光 ${x.ratings[1]} · 户型 ${x.ratings[2]}<br>${x.score===null?'硬条件未通过，不计算正式偏好值。':`<div class="sum" aria-hidden="true">${x.parts.map(v=>`<span class="seg" style="width:${v}%"></span>`).join('')}</div>${x.parts.join(' + ')} = ${x.score} 分。每项按个人等级 ÷ 5 × 权重。`}</div>`:'';
+   const seen=new Set(quotes.map(r=>personal()?r.id:r.quote));
+   const extra=others.filter(r=>{
+     const key=personal()?r.id:r.quote;
+     if(seen.has(key))return false;seen.add(key);return true;
+   });
+   out.innerHTML=`<div class="banner"><div class="flex across"><h2>${h(x.name)}</h2>${status(x)}</div><small>${h(x.unit)} · ${h(stage().date)} 快照</small></div>
+    <div class="line">挂牌与预留<b>${h(total)}</b></div>
+    ${familyOn()?routeBreakdown(x):'<div class="line">慢的一次<b>'+(trip.length===2?trip.join(' / ')+' → ':'')+pretty(x.commute,' 分钟')+'</b></div>'}
+    <div class="line">已确认卧室<b>${pretty(x.rooms,' 间')}</b></div>
+    ${result}<div class="choice ${x.state==='可复看'?'':'amber'}">${h(why)}</div>
+    ${!demo()?'<div class="actions"><button id="append" class="prime">追加这套的资料</button></div>':''}
+    ${personal()?relatedBlock(x):''}
+    <div class="flex across" style="margin-top:14px"><h3>报价凭据</h3><small>${quotes.length} 条${personal()?'':' · 转发另列'}</small></div>
+    ${quotes.map(q=>evidence(conflict&&q.usage==='有效记录'?{...q,usage:'存在冲突'}:q)).join('')}
+    ${extra.length?`<details id="more" ${personal()&&!quotes.length?'open':''}><summary>其余记录与原句 · ${extra.length} 条</summary>${extra.map(evidence).join('')}</details>`:''}
+    ${demo()&&x.id==='D'&&s.stage!==2?'<div class="actions"><button id="next" class="prime">'+(s.stage===0?'查看第二份报价':'查看 09.14 确认结果')+'</button></div>':''}
+    ${!personal()&&x.fail.length&&!conflict&&x.rooms>=3&&x.total!==null&&x.total<=490&&x.commute!==null&&x.commute<=75?'<div class="actions"><button id="relax">试算刚好达标的条件</button></div>':''}`;
+   if($('next'))$('next').onclick=()=>showStage(s.stage+1);
+   if($('append'))$('append').onclick=()=>personal()?cityEditor('append'):edit('append');
+   if($('relax'))$('relax').onclick=()=>{
+      s.inputs[0]=Math.max(s.inputs[0],x.total);s.inputs[1]=Math.max(s.inputs[1],x.commute);resetForm();
+   };
+ }
+ function choose(id){
+    s.selected=id;
+    for(const btn of $('list').querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.id===id);
+    paintInfo();
+    if(window.innerWidth<941)$('info').scrollIntoView({block:'start',behavior:'instant'});
+ }
+ function save(){
+   if(personal()&&stage().date!==localDay())render();
+   if(personal()&&s.page!=='compare')return exportLibrary();
+   const p=model.profile;
+   const lines=[personal()?'择境 · '+s.city.name+'复看单（手动录入）':'择境 · 复看单（虚构演练）',s.data.project+' / '+stage().date,
+      '范围仅限本页录入的候选。全包预算上限 '+p.budgetWan+' 万，'+(familyOn()?'默认单程上限 ':'通勤上限 ')+p.commuteMin+' 分钟，至少 '+p.roomsMin+' 卧。'+(demo()?'安静 / 采光 / 户型权重 '+p.weights.join(' / ')+'。':''),
+      ...[$('lead').textContent,$('change').textContent,$('delta').textContent,$('situation').textContent].filter(Boolean),''];
+   if(personal())lines.splice(2,0,'意向城市 · '+s.city.name+' / 区域 · '+(s.areas.join('、')||'全市')+' / 当前筛选 '+model.rows.length+' 套，本城合计 '+s.data.houses.length+' 套。');
+   if(familyOn())lines.push('各地点上限分别判断，均通过后按加权通勤由短到长排列。');
+   for(const x of (familyOn()?orderedRows():model.rows)){
+      lines.push(x.id+' '+x.name+(personal()?' · '+x.unit:'')+' · '+x.state+'，合计 '+pretty(x.total,' 万')+(familyOn()?'，加权通勤 ':'，通勤 ')+pretty(x.commute,' 分钟')+'，'+pretty(x.rooms,' 卧')+(x.score!==null?'，偏好值 '+x.score:'')+'。'+reasons(x));
+      if(familyOn())for(const r of x.routes)lines.push(placeLabel(r)+' · 权重 '+r.weight+' · '+pretty(r.minutes,' 分钟')+' / 上限 '+r.limit+' 分钟 · '+(r.basis.join('、')||'未实测'));
+      const ids=[...new Set(x.visible.filter(v=>Object.values(x.basis).flat().includes(v.id)).map(v=>demo()?v.id:personal()?v.id+' '+v.source:v.source))];
+      lines.push(ids.length?'依据 '+ids.join('、'):'尚无可用于计算的有效依据。');
+      if(personal())for(const id of new Set(x.visible.map(v=>v.id.split('.')[0]))){
+        const m=s.record[Number(id.slice(1))-1]?.fields;
+        if(m)lines.push(id+' · '+VERIFICATIONS[m.verification]+(m.tags.length?' · '+m.tags.join('、'):''));
+      }
+      lines.push('');
+   }
+   lines.push('这次的决定 · '+$('action').value,$('notes').value||'未记录原因。',personal()?'仅为手动录入的本城筛选摘要，资料未经平台核实，不包含其他城市的候选。':'本记录仅供练习，包含手动输入或虚构的已整理数据，无法替代交易核验。');
+   const file=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));
+   const a=document.createElement('a');a.href=file;a.download='择境-'+(personal()?s.city.name:'虚构')+'复看单-'+stage().date+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(file),1200);
+ }
+
+
+ function edit(kind){
+   if(demo())return;
+   editorType=kind;
+   $('editor').classList.remove('city-editor');
+   const input=(key,label,type='number',min=0,max=1000)=>`<label>${label}<input name="${key}" type="${type}" ${type==='number'?`min="${min}" max="${max}" step="1"`:'maxlength="28"'} required></label>`;
+   const raw='<label class="full">材料原句<textarea name="quote" rows="3" maxlength="400" placeholder="粘贴相应虚构原句或行文" required></textarea></label>';
+   $('eheading').textContent=kind==='new'?'录入一套候选':'追加材料 · '+selection().name;
+   $('err').textContent='';
+   $('fields').innerHTML=kind==='new'?
+    input('name','候选昵称','text')+input('source','材料编号','text')+input('ask','挂牌（万元）','number',1)+input('reserve','预留（万元）')+input('t1','通勤一（分钟）','number',1,240)+input('t2','通勤二（分钟）','number',1,240)+input('rooms','实看卧室（间）','number',0,20)+raw:
+    '<label class="full">这条资料与现有凭据的关系<select name="relation" id="relation"><option value="other">同一时点的另一份挂牌</option><option value="replace">已确认取代旧价的新挂牌</option><option value="copy">同源转发</option><option value="rumor">传闻或未来设想</option></select></label>'+input('source','新材料编号','text')+input('ask','挂牌（万元）','number',1)+raw;
+   if($('relation'))$('relation').onchange=()=>{
+     const disabled=['copy','rumor'].includes($('relation').value);
+     const field=$('entry').elements.ask;field.disabled=disabled;field.closest('label').hidden=disabled;
+   };
+   $('formnote').textContent='只用于已给出的虚构题目。你确认题目中的时间、对象与数值口径。通勤按两个不同日处理，练习采用占位日期。脚本不会验证原句真假。';
+   $('editor').showModal();
+ }
+ function commit(e){
+   e.preventDefault();if(demo())return;
+   const f=Object.fromEntries(new FormData($('entry')).entries());
+   for(const k of Object.keys(f))f[k]=f[k].trim();
+   const error=v=>$('err').textContent=v;
+   if(personal())return commitCity(f);
+   if(!f.quote||!f.source||f.name==='')return error('请填写原句、编号与候选昵称。');
+   if(s.data.houses.some(x=>x.records.some(r=>r.source===f.source)))return error('材料编号已用过，请核对重复或使用新编号。');
+   const old=structuredClone(s.data.houses);
+   const index=s.record.length+1,date=stage().date,ref={source:f.source,quote:f.quote,known:date};
+   const make=(i,field,kind,value,t=date)=>({...ref,id:'M'+index+'.'+i,field,kind,value,date:t});
+   if(editorType==='new'){
+     if(s.data.houses.length>=12)return error('练习最多录入 12 套。');
+     if(s.data.houses.some(x=>x.name===f.name))return error('昵称重复，请区分不同候选。');
+     const dayBefore=n=>new Date(Date.parse(date)-86400000*n).toISOString().slice(0,10);
+     s.selected=String.fromCharCode(65+s.data.houses.length);
+     s.data.houses.push({id:s.selected,name:f.name,unit:f.source,added:s.stage,records:[
+         make(1,'askWan','报价',+f.ask),make(2,'reserveWan','假设',+f.reserve),make(3,'rooms','记录',+f.rooms),
+         make(4,'tripMin','实测',+f.t1,dayBefore(2)),make(5,'tripMin','实测',+f.t2,dayBefore(1))]});
+   }else{
+     const target=s.data.houses.find(x=>x.id===s.selected);
+     if(!target)return;
+     const cur=selection().visible.filter(r=>r.field==='askWan'&&r.usage==='有效记录');
+     const last=cur.at(-1);
+     const r=f.relation==='other'?make(1,'askWan','报价',+f.ask,last.date):
+       f.relation==='replace'?{...make(1,'askWan','报价',+f.ask),supersedes:cur.map(v=>v.id)}:
+       f.relation==='copy'?{...make(1,'askWan','转发',last.value,last.date),copyOf:last.id}:make(1,'rumor','传闻',null);
+     target.records.push(r);
+   }
+   s.record.push({old,at:s.stage});$('editor').close();render();
+ }
+ $('entry').onsubmit=commit;
+ $('add').onclick=()=>edit('new');
+ $('cancel').onclick=()=>$('editor').close();
+ $('undo').onclick=()=>{
+   if(!s.record.length||demo())return;
+   const last=s.record.pop();s.data.houses=last.old;showStage(last.at);
+ };
+ $('mode').onchange=()=>switchMode($('mode').value);
+ $('stages').onclick=e=>{const t=e.target.closest('button[data-i]');if(t)showStage(Number(t.dataset.i));};
+ $('list').onclick=e=>{const t=e.target.closest('button[data-id]');if(t)choose(t.dataset.id)};
+ $('notes').oninput=()=>{keepPlan();if(personal())$('save').disabled=!model.rows.length&&!$('notes').value.trim()};$('action').onchange=keepPlan;
+ $('save').onclick=save;
+ for(const k of bkeys)$(k).oninput=()=>{s.inputs=bkeys.map(value);render()};
+ $('boost').onclick=()=>{
+    const b=base().budgetWan+(demo()||personal()?20:10);
+    s.inputs[0]=s.inputs[0]===b?base().budgetWan:b;resetForm();
+ };
+ $('longer').onclick=()=>{
+    const t=base().commuteMin+(demo()||personal()?15:6);
+    s.inputs[1]=s.inputs[1]===t?base().commuteMin:t;resetForm();
+ };
+ $('back').onclick=()=>{s.inputs=[base().budgetWan,base().commuteMin,50];resetForm()};
+ initCities();
+
+</script></body></html>

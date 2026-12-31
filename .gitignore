@@ -1,0 +1,45 @@
+app/node_modules/
+app/.work/
+app/dist/
+app/test-results/
+app/.build/
+app/.devdata/
+*.sqlite*
+*.log
+*.local
+*.decisphere
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+
+# 采集原件、分析清单、运行库和个人空间备份只留在本地。
+房源研究/
+本地资料/
+个人资料/
+本地数据/
+decisphere.json
+backend.lock
+*.db
+*.db-shm
+*.db-wal
+*.bak
+*.zip
+*.pdf
+*.xlsx
+*.xls
+*.csv
+*.tsv
+
+# 仅保留项目自身的发布包、历史开发包、产品蓝图和空白验证模板。
+!**/发布包/**/择境-Windows-x64.zip
+!**/发布包/**/择境-独立后端-Windows-x64.zip
+!/历史/已废弃/output/择境-开发与验证包.zip
+!/历史/已废弃/output/pdf/择境产品蓝图.pdf
+!/历史/已废弃/validation/试用记录.csv
+
+# 发布压缩包和预览图纳入版本控制，省略与压缩包逐字节相同的展开目录。
+**/发布包/**/择境/

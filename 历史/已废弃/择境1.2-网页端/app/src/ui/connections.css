@@ -1,0 +1,20 @@
+.modelHub>.row svg,.modelCard .row>svg{color:var(--green)}
+.modelTarget{font-size:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.6}
+.modelCard{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.modelCard.chosen{background:linear-gradient(110deg,#edf8f2 10%,#f9fcfb);border-color:#bedaCE;margin-bottom:6px}
+.modelCard>.row:last-child{margin-top:5px}
+.modelCard .tag{gap:4px}
+.connectionTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:5px}
+.connectionTiles.cli{grid-template-columns:repeat(4,minmax(0,1fr))}
+.connectionTiles>button{border:1px solid var(--line);border-radius:11px;padding:12px 10px;text-align:left;background:#fff}
+.connectionTiles>button:not(:disabled):hover,.connectionTiles>button:focus-visible{background:var(--light2);border-color:#8dbbaf}
+.connectionTiles>button>span{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:13px}
+.connectionTiles>button>span svg{color:var(--green)}
+.connectionTiles>button>small{font-size:11px;display:block;margin-top:3px}
+.aiIntake small,.aiPanel .tag,.aiIntake .tag,.pane .pre{overflow-wrap:anywhere;white-space:normal}
+.pane .pre{white-space:pre-wrap}
+@media(max-width:640px){
+  .connectionTiles,.connectionTiles.cli{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .connectionTiles>button{padding:10px}
+  .modelCard{padding:11px}
+}

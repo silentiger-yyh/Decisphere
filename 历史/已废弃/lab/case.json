@@ -1,0 +1,56 @@
+{
+  "notice": "全部虚构。澄屿市、项目、凭证、个人评分和金额仅用于验证复看决策，不能作为交易参考。",
+  "project": "澄屿市 · 两年内自住",
+  "base": {"budgetWan":400,"commuteMin":45,"roomsMin":3,"weights":[50,30,20]},
+  "stages": [
+    {"date":"2026-09-10","name":"初筛","detail":"松影台的挂牌价为 394 万，加预留后超出上限 8 万。"},
+    {"date":"2026-09-11","name":"出现冲突","detail":"新增一张同日同房同口径截图，显示 384 万。转发和传闻不增加票数。"},
+    {"date":"2026-09-14","name":"重新核实","detail":"新书面确认取代两条旧挂牌口径，当前为 382 万。历史保留。"}
+  ],
+  "houses":[
+    {"id":"A","name":"青芦里","unit":"汀北片区 · 2 栋 601","records":[
+      {"id":"A1","field":"askWan","value":380,"date":"2026-09-10","kind":"报价","source":"挂牌截图 · 价格栏","quote":"青芦里 2-601，当前挂牌总价 380 万元。"},
+      {"id":"A2","field":"reserveWan","value":14,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · A 行","quote":"非房款部分预留 14 万，按本次假设。"},
+      {"id":"A3","field":"rooms","value":3,"date":"2026-09-09","kind":"记录","source":"现场笔记 · 房间","quote":"实地逐间看过，3 间卧室。"},
+      {"id":"A4","field":"tripMin","value":39,"date":"2026-08-24","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:05 出门，到甲办公室门口共 39 分钟。"},
+      {"id":"A5","field":"tripMin","value":42,"date":"2026-08-31","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:10 出门，门到门共 42 分钟。"},
+      {"id":"A6","field":"ratings","value":[4,3,5],"date":"2026-09-09","kind":"评价","source":"本人复盘 · A","quote":"安静 4、采光 3、户型 5。书房合适，客厅偏暗。"}
+    ]},
+    {"id":"B","name":"望棠湾","unit":"汀北片区 · 1 栋 702","records":[
+      {"id":"B1","field":"askWan","value":401,"date":"2026-09-10","kind":"报价","source":"挂牌摘录 · 第 1 行","quote":"望棠湾 1-702，挂牌 401 万。"},
+      {"id":"B2","field":"reserveWan","value":14,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · B 行","quote":"按本次家庭假设预留 14 万。"},
+      {"id":"B3","field":"rooms","value":3,"date":"2026-09-08","kind":"记录","source":"现场笔记 · 房间","quote":"3 间独立卧室。"},
+      {"id":"B4","field":"tripMin","value":31,"date":"2026-08-25","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:00 出发，门到门 31 分钟。"},
+      {"id":"B5","field":"tripMin","value":34,"date":"2026-09-01","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:18 出发，门到门 34 分钟。"},
+      {"id":"B6","field":"ratings","value":[5,4,4],"date":"2026-09-08","kind":"评价","source":"本人复盘 · B","quote":"安静 5、采光 4、户型 4。中庭卧室印象好。"}
+    ]},
+    {"id":"C","name":"云渡庭","unit":"云渡片区 · 5 栋 801","records":[
+      {"id":"C1","field":"askWan","value":350,"date":"2026-09-10","kind":"报价","source":"房源清单 PDF · 页 2 第 3 行","quote":"云渡庭 5-801，挂牌 350 万。"},
+      {"id":"C2","field":"reserveWan","value":16,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · C 行","quote":"预留 16 万，含计划内的修缮。"},
+      {"id":"C3","field":"rooms","value":3,"date":"2026-09-08","kind":"记录","source":"现场笔记 · 房间","quote":"确认卧室共 3 间。"},
+      {"id":"C4","field":"tripMin","value":51,"date":"2026-08-26","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:15，门到门 51 分钟。"},
+      {"id":"C5","field":"tripMin","value":54,"date":"2026-09-02","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:09，门到门 54 分钟。"},
+      {"id":"C6","field":"ratings","value":[5,5,3],"date":"2026-09-08","kind":"评价","source":"本人复盘 · C","quote":"安静 5、采光 5、户型 3。走道占面积。"},
+      {"id":"C7","field":"rumor","value":null,"date":"2026-09-10","kind":"传闻","source":"群聊节选 · 消息 7","quote":"听说新线年底就开，以后可能只要 30 分钟。"}
+    ]},
+    {"id":"D","name":"松影台","unit":"桥南片区 · 3 栋 502","records":[
+      {"id":"D1","field":"askWan","value":394,"date":"2026-09-10","kind":"报价","source":"挂牌截图甲 · 价格栏","quote":"松影台 3-502，9 月 10 日 10 时挂牌 394 万。"},
+      {"id":"D2","field":"reserveWan","value":14,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · D 行","quote":"非房款部分暂按 14 万预留。"},
+      {"id":"D3","field":"rooms","value":3,"date":"2026-09-09","kind":"记录","source":"现场笔记 · 房间","quote":"3 间卧室，均看过。"},
+      {"id":"D4","field":"tripMin","value":36,"date":"2026-08-27","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:06，门到门 36 分钟。"},
+      {"id":"D5","field":"tripMin","value":38,"date":"2026-09-03","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:12，门到门 38 分钟。"},
+      {"id":"D6","field":"ratings","value":[5,4,5],"date":"2026-09-09","kind":"评价","source":"本人复盘 · D","quote":"安静 5、采光 4、户型 5。仅白天到访，夜里待查。"},
+      {"id":"D7","field":"askWan","value":384,"date":"2026-09-10","known":"2026-09-11","kind":"报价","source":"挂牌截图乙 · 价格栏","quote":"松影台 3-502，9 月 10 日 10 时挂牌 384 万。"},
+      {"id":"D8","field":"askWan","value":384,"date":"2026-09-10","known":"2026-09-11","kind":"转发","copyOf":"D7","source":"群聊转发 · 消息 19","quote":"转发的是截图乙，384 万。"},
+      {"id":"D9","field":"askWan","value":382,"date":"2026-09-14","kind":"报价","supersedes":["D1","D7"],"source":"业主书面确认 · 第 2 行，已核同套","quote":"松影台 3-502 自 9 月 14 日起挂牌总价 382 万元，取代此前两份报价。"}
+    ]},
+    {"id":"E","name":"砚溪府","unit":"桥南片区 · 6 栋 301","records":[
+      {"id":"E1","field":"askWan","value":365,"date":"2026-09-10","kind":"报价","source":"房源清单 PDF · 页 3 第 2 行","quote":"砚溪府 6-301，挂牌 365 万。"},
+      {"id":"E2","field":"reserveWan","value":15,"date":"2026-09-10","kind":"假设","source":"家庭预留表 · E 行","quote":"非房款部分预留 15 万。"},
+      {"id":"E3","field":"rooms","value":3,"date":"2026-09-09","kind":"记录","source":"现场笔记 · 房间","quote":"3 间卧室。"},
+      {"id":"E4","field":"tripMin","value":42,"date":"2026-08-28","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:02，门到门 42 分钟。"},
+      {"id":"E5","field":"tripMin","value":44,"date":"2026-09-04","kind":"实测","source":"通勤笔记 · 甲","quote":"工作日 08:15，门到门 44 分钟。"},
+      {"id":"E6","field":"ratings","value":[3,5,4],"date":"2026-09-09","kind":"评价","source":"本人复盘 · E","quote":"安静 3、采光 5、户型 4。临街但白天很亮。"}
+    ]}
+  ]
+}

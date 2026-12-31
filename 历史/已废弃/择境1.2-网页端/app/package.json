@@ -1,0 +1,47 @@
+{
+  "name": "decisphere",
+  "private": true,
+  "version": "1.2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mts",
+    "test:browser": "node tests/browser.mjs && node tests/decision-flow.mjs && node tests/impact-flow.mjs && node tests/quick-start.mjs && node tests/files.mjs && node tests/archive-browser.mjs && node tests/connections-browser.mjs",
+    "test:cli-fixtures": "node tests/vendor-cli.mjs",
+    "test:ai-live": "node tests/ai-live.mjs && node tests/ai-intake-live.mjs",
+    "test:ai-screens": "node tests/ai-screens.mjs",
+    "test:scale": "node tests/scale.mjs && node tests/ai-scale.mjs",
+    "test:screens": "node tests/screens.mjs",
+    "test:release": "node tests/release.mjs",
+    "verify": "pnpm check && pnpm build && pnpm test && pnpm test:scale && pnpm test:browser",
+    "release": "node tools/release.mjs",
+    "start": "node dist/main.cjs"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "0.3.0",
+    "@napi-rs/canvas": "0.1.100",
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "fflate": "^0.8.2",
+    "html-to-text": "^9.0.5",
+    "lucide-react": "^0.554.0",
+    "onnxruntime-node": "1.24.3",
+    "pdfjs-dist": "^5.4.530",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "saxes": "6.0.0",
+    "tesseract.js": "^6.0.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/html-to-text": "^9.0.4",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.27.0",
+    "playwright": "^1.56.0",
+    "prettier": "3.8.1",
+    "typescript": "^5.9.3"
+  }
+}

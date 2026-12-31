@@ -1,0 +1,200 @@
+<section id="linkedGeom">
+<style>
+#linkedGeom{--lg-a:#007F75;--lg-b:#B45B17;--lg-c:#535BB2;--lg-i:#162F43;--lg-m:#496476;--lg-l:#d7e2e7;container:linkedgeom / inline-size;background:#fff;color:var(--lg-i);font:14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;min-width:0;max-width:100%;margin:1.3em auto;padding:0;break-inside:avoid}
+#linkedGeom *{box-sizing:border-box}
+#linkedGeom [hidden]{display:none!important}
+#linkedGeom svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;background:none;border:0;border-radius:0;padding:0;margin:0;box-shadow:none;filter:none}
+#linkedGeom svg text{font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+#linkedGeom .lg-filters,#linkedGeom .lg-pick,#linkedGeom .lg-title,#linkedGeom .lg-tilt{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#linkedGeom .lg-filters{justify-content:space-between;gap:10px 14px;border-block:1px solid var(--lg-l);padding:12px 0}
+#linkedGeom .lg-pick{gap:4px;font-size:13px}
+#linkedGeom .lg-pick>span{margin-right:3px;font-weight:600}
+#linkedGeom button{appearance:none;font:inherit;letter-spacing:normal;line-height:1.4;display:inline-flex;align-items:center;justify-content:center;width:auto;padding:6px 9px;min-width:0;min-height:31px;margin:0;box-shadow:none;background:#fff;color:var(--lg-m);border:1px solid var(--lg-l);border-radius:6px;cursor:pointer;white-space:nowrap}
+#linkedGeom button:hover{background:#f1f6f7}
+#linkedGeom button[aria-pressed="true"]{background:var(--lg-i);border-color:var(--lg-i);color:#fff;font-weight:600}
+#linkedGeom :focus-visible{outline:2px solid #098f8c;outline-offset:3px}
+#linkedGeom .lg-views{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,57fr);column-gap:4%;align-items:stretch;margin:13px 0}
+#linkedGeom .lg-side,#linkedGeom .lg-cube{display:flex;flex-direction:column;min-width:0;justify-content:space-between}
+#linkedGeom .lg-side{gap:8px}
+#linkedGeom .lg-title{font-size:14px;font-weight:650;justify-content:space-between}
+#linkedGeom .lg-title small{font-weight:400;color:var(--lg-m);font-size:12px}
+#linkedGeom .lg-cube .lg-title{gap:5px}
+#linkedGeom .lg-cube .lg-pick{font-weight:400}
+#linkedGeom .lg-title .lg-pick>span{font-weight:400}
+#linkedGeom .lg-drag{touch-action:pan-y;cursor:ew-resize;user-select:none}
+#linkedGeom .lg-tilt{color:var(--lg-m);font-size:13px;flex-wrap:nowrap;gap:9px;white-space:nowrap;margin:0;padding:0}
+#linkedGeom input[type=range]{height:24px;display:block;margin:0;padding:0;width:100%;min-width:0;accent-color:var(--lg-a);cursor:ew-resize;box-shadow:none;border:none;background:transparent}
+#linkedGeom .lg-row{display:grid;grid-template-columns:0.7fr 0.8fr 0.8fr 1.2fr 0.8fr 1.8fr;align-items:center;padding:6px 4px;border-bottom:1px solid #e5ecef;line-height:1.45}
+#linkedGeom .lg-row>*{text-align:right;white-space:nowrap}
+#linkedGeom .lg-row>*:first-child{text-align:left}
+#linkedGeom .lg-col{color:var(--lg-m);font-size:13px;border-top:1px solid var(--lg-l);background:#f5f8fa}
+#linkedGeom .lg-key{color:var(--lg-a);font-weight:650}
+#linkedGeom .lg-note{margin:10px 0 0;line-height:1.7;color:var(--lg-i);font-size:14px}
+#linkedGeom .lg-note span{color:var(--lg-m)}
+@container linkedgeom (max-width:655px){
+ #linkedGeom .lg-views{grid-template-columns:1fr;gap:17px}
+ #linkedGeom .lg-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ #linkedGeom .lg-cube{width:100%;max-width:476px;justify-self:center}
+}
+@container linkedgeom (max-width:520px){
+ #linkedGeom .lg-side{grid-template-columns:1fr;max-width:370px;justify-self:center;width:100%}
+ #linkedGeom .lg-row{font-size:12px;grid-template-columns:0.8fr 0.76fr 0.76fr 1.23fr 0.74fr 2.4fr;padding:7px 1px}
+ #linkedGeom .lg-col{font-size:12px}
+ #linkedGeom button{padding:7px 6px;min-height:35px}
+ #linkedGeom .lg-filters{gap:7px}
+}
+@media print{#linkedGeom .lg-tilt{display:none}#linkedGeom button[aria-pressed="false"]{display:none}#linkedGeom button[aria-pressed="true"]{color:#162F43;border:0;background:none}}
+</style>
+<div class="lg-filters">
+ <div role="group" aria-label="目标年线路状态" class="lg-pick"><span>目标年线路</span><button type="button" data-s="0" aria-pressed="false">S0 未开通</button><button type="button" data-s="1" aria-pressed="true">S1 已开通</button></div>
+ <div role="group" aria-label="9 栋周末晚间记录是否适用" class="lg-pick"><span>9 栋记录 Q05</span><button type="button" data-q="1" aria-pressed="true">有效</button><button type="button" data-q="0" aria-pressed="false">撤销后未知</button></div>
+</div>
+<div class="lg-views">
+ <div class="lg-side">
+  <div>
+   <div class="lg-title">① 证据如何影响 A<small>实线参与计算</small></div>
+   <svg viewBox="0 0 320 158" role="img" aria-label="6 栋旧体验只提供线索，9 栋 Q05 记录影响环境分，线路状态影响未来机会分">
+    <g stroke="#7f95a3" stroke-width="1.5" fill="none">
+     <path d="M73 24H124" stroke-dasharray="4 4"/><path d="M118 20L124 24L118 28"/>
+     <path d="M73 79H114M108 75L114 79L108 83M205 79H236M230 75L236 79L230 83"/>
+     <path d="M73 134H114M108 130L114 134L108 138M205 134H236M230 130L236 134L230 138"/>
+    </g>
+    <g text-anchor="middle" font-size="13.5" fill="#496476">
+     <text x="36" y="29">6 栋体验</text><text x="216" y="29">仅提示查声源，不给 9 栋扣分</text>
+     <path d="M0 50H320" stroke="#e5ecef"/>
+     <g fill="#e6f5f2"><rect y="58" width="72" height="42" rx="8"/><rect x="118" y="58" width="85" height="42" rx="8"/><rect x="240" y="58" width="80" height="42" rx="8"/></g>
+     <g fill="#007F75"><text x="36" y="75">Q05</text><text data-v="q" x="36" y="92">有效</text><text x="160" y="75">安静分</text><text data-v="quiet" x="160" y="92" font-weight="650">60</text><text x="280" y="75">环境分</text><text data-v="env" x="280" y="92" font-weight="650">75</text></g>
+     <g fill="#edf3f8"><rect y="113" width="72" height="42" rx="8"/><rect x="118" y="113" width="85" height="42" rx="8"/><rect x="240" y="113" width="80" height="42" rx="8"/></g>
+     <g fill="#162F43"><text x="36" y="130">线路</text><text data-v="line" x="36" y="147">S1</text><text x="160" y="130">可达地点</text><text data-v="reach" x="160" y="147" font-weight="650">17 个</text><text x="280" y="130">未来机会</text><text data-v="future" x="280" y="147" font-weight="650">85</text></g>
+    </g>
+   </svg>
+  </div>
+  <div>
+   <div class="lg-title">② 同一小区，不同楼栋<small>位置示意</small></div>
+   <svg viewBox="0 0 320 172" role="img" aria-label="6 栋临近高架，9 栋位于内侧。位置只能提示核查方向">
+    <path d="M8 76L169 12L314 76L155 165Z" fill="#f1f6f4"/>
+    <path d="M55 101L116 126L217 77L282 101M152 39L117 57L184 88L134 111" stroke="#dae6df" stroke-width="7" fill="none"/>
+    <path d="M6 96L162 163" stroke="#bbcad2" stroke-width="17"/>
+    <path d="M6 90L162 157" stroke="#758fa0" stroke-width="18"/>
+    <path d="M6 90L162 157" stroke="white" stroke-width="1.3" stroke-dasharray="7 5"/>
+    <text fill="#496476" x="16" y="133" font-size="13">高架</text>
+    <g fill="#95c8b1" stroke="#fff" stroke-width="1.4"><circle cx="55" cy="83" r="7"/><circle cx="151" cy="117" r="8"/><circle cx="175" cy="109" r="7"/><circle cx="163" cy="104" r="7"/><circle cx="274" cy="81" r="8"/><circle cx="282" cy="90" r="6"/><circle cx="150" cy="55" r="7"/></g>
+    <g transform="translate(58 47)">
+     <path d="M0 15L32 29V57L0 43Z" fill="#d8b191"/><path d="M32 29L75 13V41L32 57Z" fill="#c58b5e"/><path d="M0 15L44 0L75 13L32 29Z" fill="#f6deca"/>
+     <path stroke="#fff" stroke-width="3" stroke-dasharray="4 3" fill="none" d="M4 25L29 36M4 34L29 45M36 35L70 22M36 45L70 32"/>
+    </g>
+    <g transform="translate(177 17)">
+     <path d="M0 15L32 29V65L0 51Z" fill="#64b6aa"/><path d="M32 29L75 13V49L32 65Z" fill="#007F75"/><path d="M0 15L44 0L75 13L32 29Z" fill="#b4e7dc"/>
+     <path stroke="#e5f8f6" stroke-width="3" stroke-dasharray="4 3" fill="none" d="M4 25L29 36M4 34L29 45M4 43L29 54M36 35L70 22M36 45L70 32M36 55L70 42"/>
+    </g>
+    <path d="M64 34L80 54" stroke="#b45b17" fill="none"/><text x="9" y="29" fill="#92480c" font-size="14" font-weight="600">6 栋 · 临街</text>
+    <path d="M228 73L239 102" stroke="#007F75" fill="none"/><circle cx="228" cy="73" r="3" fill="#007F75"/>
+    <text x="251" y="119" fill="#007F75" font-size="14" font-weight="600" text-anchor="middle">9 栋 · 内侧</text>
+    <text data-v="room" x="250" y="141" fill="#162F43" font-size="13" text-anchor="middle">已观察 5 项</text>
+   </svg>
+  </div>
+ </div>
+ <div class="lg-cube">
+  <div class="lg-title">③ 三维决策空间
+   <div role="group" aria-label="竖轴" class="lg-pick"><span>竖轴</span><button type="button" data-z="0" aria-pressed="true">居住环境</button><button type="button" data-z="1" aria-pressed="false">未来机会</button></div>
+  </div>
+  <svg viewBox="0 0 404 300" class="lg-drag" role="img" aria-label="三维决策空间。精确数值见下方各方案对照"></svg>
+  <label class="lg-tilt">旋转视角<input type="range" min="12" max="78" step="1" value="33" aria-label="横向旋转三维决策图"><span data-v="angle">33°</span></label>
+ </div>
+</div>
+<div role="table" aria-label="同一情景下的分项和综合分">
+ <div role="row" class="lg-row lg-col"><span role="columnheader">方案</span><span role="columnheader">预算</span><span role="columnheader">通勤</span><span role="columnheader" data-col="0">环境</span><span role="columnheader" data-col="1">未来</span><span role="columnheader">综合分</span></div>
+ <div role="row" class="lg-row"><b role="cell" style="color:var(--lg-a)">● A</b><span role="cell">85</span><span role="cell">90</span><span role="cell" data-col="0" data-v="env">75</span><span role="cell" data-col="1" data-v="future">85</span><b role="cell" data-v="sumA">83.50</b></div>
+ <div role="row" class="lg-row"><b role="cell" style="color:var(--lg-b)">■ B</b><span role="cell">95</span><span role="cell">65</span><span role="cell" data-col="0">85</span><span role="cell" data-col="1" data-v="futureB">75</span><b role="cell" data-v="sumB">80.75</b></div>
+ <div role="row" class="lg-row"><b role="cell" style="color:var(--lg-c)">◆ C</b><span role="cell">75</span><span role="cell">80</span><span role="cell" data-col="0">95</span><span role="cell" data-col="1">90</span><b role="cell">81.50</b></div>
+</div>
+<div class="lg-note" aria-live="polite"></div>
+<script>
+(function(){
+ const root=document.getElementById('linkedGeom');
+ const one=s=>root.querySelector(s), all=s=>root.querySelectorAll(s);
+ const svg=one('.lg-drag'), knob=one('input'), state={s:1,q:1,z:0};
+ const set=(key,val)=>all('[data-v="'+key+'"]').forEach(el=>el.textContent=val);
+ function draw(){
+  const {s,q,z}=state, theta=+knob.value*Math.PI/180, c=Math.cos(theta),d=Math.sin(theta),
+    size=Math.min(229,310/(c+d)),v=225/(1+0.68*(c+d));
+  const p=(x,y,h)=>[202+size*((x-.5)*c-(y-.5)*d),260-v*(h+.68*(x*d+y*c))];
+  const a='#007F75', b='#B45B17', cc='#535BB2', ink='#162F43', grey='#92a9b7';
+  let out='';
+  function line(f,t,k='#dce6eb',dash='',w=1){
+   out+='<path d="M'+f+'L'+t+'" stroke="'+k+'" stroke-width="'+w+'" fill="none" stroke-dasharray="'+dash+'"/>';
+  }
+  function label(x,y,t,k,anchor='middle',size=13){
+   out+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+k+'" font-weight="600" font-size="'+size+'">'+t+'</text>';
+  }
+  const origin=p(0,0,0),tipX=p(1,0,0),tipY=p(0,1,0),tipZ=p(0,0,1);
+  out+='<polygon fill="#f4f8fa" points="'+[origin,tipX,p(1,1,0),tipY].join(' ')+'"/>';
+  for(let t=0;t<=1;t+=.25){
+   line(p(t,0,0),p(t,1,0));line(p(0,t,0),p(1,t,0));
+   line(p(1,0,t),p(1,1,t),'#dce6eb','3 3');
+   line(p(0,1,t),p(1,1,t),'#dce6eb','3 3');
+  }
+  for(const [x,y] of [[1,1],[1,0],[0,1]])line(p(x,y,0),p(x,y,1),'#c5d5de','3 3');
+  [tipX,tipY,tipZ].forEach(t=>line(origin,t,grey,'',1.5));
+  label(tipX[0]+9,tipX[1]+20,'预算 100',ink,'end',13);
+  label(tipY[0]-9,tipY[1]+20,'通勤 100',ink,'start',13);
+  label(origin[0],origin[1]+20,'60',ink);
+  label(202,18,'竖轴 · '+(z?'未来机会':'居住环境')+'（60–100）',ink,'middle',14);
+  line([tipZ[0]-4,tipZ[1]+7],tipZ,grey,'',1.5);
+  line([tipZ[0]+4,tipZ[1]+7],tipZ,grey,'',1.5);
+  const values=[['A',85,90,z?(s?85:60):75,a],['B',95,65,z?(s?75:70):85,b],['C',75,80,z?90:95,cc]];
+  if(!q&&!z)values.push(['A',85,90,65,a]);
+  const pts=values.map(([id,x,y,h,k])=>{
+   const X=(x-60)/40,Y=(y-60)/40,H=(h-60)/40;
+   const [u,v]=p(X,Y,H);
+   return {id,u,v,k,h,foot:p(X,Y,0),alt:id==='A'&&!z&&!q};
+  });
+  for(const t of pts){
+   if(t.alt&&t.h===65)continue;
+   if(!t.alt)line(t.foot,[t.u,t.v],t.k,'3 4',1.1);
+   out+='<ellipse cx="'+t.foot[0]+'" cy="'+t.foot[1]+'" rx="4.4" ry="2.6" fill="'+t.k+'" opacity=".32"/>';
+  }
+  const boxes=[];
+  for(const t of pts){
+   const {u,v,k,h,id,alt}=t;
+   const text=id+' '+h;
+   const offsets=id==='C'?[[-31,-12],[-30,17],[3,-21],[33,-11]]:id==='A'?[[33,-10],[34,18],[-34,16],[0,23]]:[[31,-12],[32,17],[0,-20],[-31,15]];
+   const [dx,dy]=offsets.find(([x,y])=>{
+    const xx=u+x,yy=v+y;
+    return xx>24&&xx<380&&yy>32&&yy<257&&!pts.some(o=>Math.abs(o.u-xx)<29&&Math.abs(o.v-yy)<13)&&!boxes.some(o=>Math.abs(o[0]-xx)<49&&Math.abs(o[1]-yy)<18);
+   })||offsets[0];
+   boxes.push([u+dx,v+dy]);
+   line([u,v],[u+dx*.51,v+dy*.51],k,'',1.1);
+   if(id==='A')out+='<circle cx="'+u+'" cy="'+v+'" r="5.4" fill="'+(alt?'white':k)+'" stroke="'+k+'" stroke-width="2"/>';
+   else if(id==='B')out+='<rect x="'+(u-5)+'" y="'+(v-5)+'" width="10" height="10" fill="'+k+'"/>';
+   else out+='<path d="M'+u+' '+(v-6.4)+'l6.4 6.4 -6.4 6.4 -6.4 -6.4Z" fill="'+k+'"/>';
+   label(u+dx,v+dy+4,text,k,'middle',14);
+  }
+  svg.innerHTML=out;
+  set('angle',knob.value+'°');
+ }
+ function update(){
+  const {s,q,z}=state;
+  for(const key in state)all('[data-'+key+']').forEach(btn=>btn.setAttribute('aria-pressed',Number(btn.dataset[key])===state[key]?'true':'false'));
+  all('[data-col]').forEach(el=>el.classList.toggle('lg-key',Number(el.dataset.col)===z));
+  set('line','S'+s);set('reach',(12+5*s)+' 个');set('future',60+25*s);set('futureB',70+5*s);
+  set('q',q?'有效':'未知');set('room',q?'已观察 5 项':'已观察 4 项，缺 1 项');
+  set('quiet',q?'60':'40 或 60');set('env',q?'75':'65 或 75');
+  const high=81+2.5*s;
+  set('sumA',q?high.toFixed(2):(high-2).toFixed(2)+' 或 '+high.toFixed(2));
+  set('sumB',(80.25+.5*s).toFixed(2));
+  const verdict=s?(q?'A 领先 C 2 分。':'A 与 C 并列或领先 2 分。'):(q?'C 领先 A 0.5 分。':'C 领先 A 0.5 分或 2.5 分。');
+  const hint=z?(q?'线路改变 A、B 的未来机会，C 不动。':'Q05 只改变环境分，A 的两个总分投影在同一点。'):(q?'切换线路时三个点都不动，改变的是未显示的未来机会。':'空心圆是 A 的两个可能位置，不是连续区间。');
+  one('.lg-note').innerHTML='<strong>'+verdict+'</strong> <span>'+hint+'</span>';
+  draw();
+ }
+ for(const key in state)all('[data-'+key+']').forEach(btn=>btn.addEventListener('click',()=>{state[key]=Number(btn.dataset[key]);update()}));
+ knob.addEventListener('input',draw);
+ let start;
+ svg.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;start=[e.clientX,+knob.value];svg.setPointerCapture(e.pointerId)});
+ svg.addEventListener('pointermove',e=>{if(!start||!e.isPrimary)return;knob.value=start[1]+(e.clientX-start[0])*85/Math.max(svg.getBoundingClientRect().width,1);draw()});
+ svg.addEventListener('lostpointercapture',()=>{start=null});
+ update();
+})();
+</script>
+</section>
