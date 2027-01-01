@@ -4,8 +4,14 @@ import { valueLabel } from '../../core/engine.ts'
 
 const round = (x: number) => Math.round(10 * x) / 10
 const name = (label: string) => (label.length > 7 ? label.slice(0, 6) + '…' : label)
-const concise = (label: string) =>
-  label === '购置总成本' ? '总成本' : label === '步行到公园' ? '公园步行' : name(label)
+const concise = (label: string) => {
+  if (label === '购置总成本') return '总成本'
+  if (label === '步行到公园') return '公园步行'
+  // Keep the quantity visible on a short axis. The full time and definition
+  // remain in the tooltip, where they cannot be mistaken for the axis value.
+  const measure = label.match(/(?:^|\s)(无障碍绕行增时|出行绕行增时|到达余量|所需服务中断时长)$/)
+  return measure ? measure[1].replace(/^(?:所需|无障碍)/, '') : name(label)
+}
 // Values are the engine's normalized utilities. Do not fill unknown axes with
 // zero, display an interval as a point or use polygon area as a score.
 export function profileChart(d: Decision) {

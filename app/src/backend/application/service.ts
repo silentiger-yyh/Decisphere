@@ -1,5 +1,10 @@
+import { hypothesisView } from '../views/hypotheses.ts'
+import { pendingIdeas } from '../views/investigations.ts'
+import { blindSpots } from '../../engines/decision/blind-spots.ts'
+import { checkCard } from '../views/verification.ts'
+import { compareJudgments, reconsider } from '../../engines/decision/memory.ts'
 import { z } from 'zod'
-import { makeMetric, commute, day, levels, unique } from '../../core/model.ts'
+import { makeMetric, commute, levels, unique } from '../../core/model.ts'
 import { discoveryExample } from '../../core/discovery-example.ts'
 import { LocalError, Store } from '../persistence/storage.ts'
 import { Connections } from '../ai/connections.ts'
@@ -25,6 +30,7 @@ import { graph } from '../views/graph.ts'
 import { overviewMap } from '../views/overview-map.ts'
 import { discoveryView } from '../views/discovery.ts'
 import { combined, insights } from '../views/insights.ts'
+import { allChecks, checkTrial } from '../views/verification.ts'
 
 const command = z.object({
   op: z.string().min(1).max(64),
@@ -36,11 +42,14 @@ const offset = z.number().int().nonnegative().max(1000000).default(0)
 const edits = new Set([
   'rebuild',
   'observation',
+  'measure',
   'editDoc',
   'metric',
   'validity',
   'household',
   'entity',
+  'remember',
+  'keepPaused',
   'saveScenario',
   'dropScenario',
   'ignore',
@@ -66,10 +75,14 @@ const readOnly = new Set([
   'open',
   'pulse',
   'overview',
+  'verificationList',
+  'verificationTrial',
+  'blindSpots',
   'detail',
   'references',
   'trace',
   'insights',
+  'hypotheses',
   'discovery',
   'pendingReview',
   'library',
@@ -88,7 +101,14 @@ const readOnly = new Set([
   'backup',
   'viewVersion',
 ])
-type Config = { store: Store; encoder: Encoder; corpus: string; hosted: boolean; watch?: boolean }
+type Config = {
+  store: Store
+  encoder: Encoder
+  corpus: string
+  hosted: boolean
+  watch?: boolean
+  reviewDate?: string
+}
 const safeMode = (v: unknown) => (typeof v === 'string' ? v : '')
 
 export class DecisionService {
@@ -101,20 +121,23 @@ export class DecisionService {
   private intake: Collector
   private cfg: Config
   constructor(cfg: Config) {
+    if (cfg.reviewDate !== undefined && (cfg.hosted || !z.iso.date().safeParse(cfg.reviewDate).success))
+      throw new LocalError('复核副本只允许使用有效日期和本地独立服务。')
     this.cfg = cfg
     const store = cfg.store
     this.projects = new Projects(
       store,
       new MemoryEngine(new SqliteMemory(store.db), cfg.encoder),
       new DiscoveryIndex(new CpuMatrix(), new SqliteNeighbors(store.db)),
+      cfg.reviewDate,
     )
     this.hub = new Connections(store)
-    this.queue = new IntelligenceQueue(store, this.hub)
+    this.queue = new IntelligenceQueue(store, this.hub, undefined, !cfg.reviewDate)
     this.research = new ResearchService(this.projects, this.hub)
     this.models = new Models(this.projects, this.hub, this.queue, this.research, cfg.hosted)
     this.intake = new Collector(this.projects, this.queue, this.research)
     this.monitor = new Monitor(store)
-    if (cfg.watch !== false) this.monitor.start()
+    if (!cfg.reviewDate && cfg.watch !== false) this.monitor.start()
   }
   async close() {
     this.queue.close()
@@ -159,7 +182,7 @@ export class DecisionService {
               : '已同步'
     return {
       text,
-      date: day(),
+      date: this.projects.today(),
       auto: safeMode(current?.mode),
       provider: name,
       research: status,
@@ -175,6 +198,12 @@ export class DecisionService {
   }
   async command(raw: unknown) {
     const { op, space, rev, args } = command.parse(raw)
+    if (
+      this.cfg.reviewDate &&
+      op !== 'hello' &&
+      (!readOnly.has(op) || ['attachment', 'backup'].includes(op))
+    )
+      throw new LocalError('复核副本只允许查阅和临时试算。', 403)
     const db = this.cfg.store
     const reply = (sid: string, data: unknown = {}) => ({
       ok: true,
@@ -186,9 +215,10 @@ export class DecisionService {
       return reply('', {
         product: 'Decisphere',
         protocol: 2,
-        version: '2.1.0',
+        version: '2.2.0',
+        supportsHypotheses: true,
         hosted: this.cfg.hosted,
-        date: day(),
+        date: this.projects.today(),
       })
     if (op === 'create') {
       const { city, title, budget, beds } = create.parse(args)
@@ -271,7 +301,7 @@ export class DecisionService {
     if (op === 'editions') return reply(sid, editions(db, sid, args))
     if (op === 'history') {
       const first = offset.parse(args.offset),
-        all = db.timeline(sid)
+        all = db.timeline(sid).filter(t => !args.onlyJudgments || t.title.startsWith('记录家庭判断 · '))
       return reply(sid, {
         rows: all
           .slice(first, first + 45)
@@ -303,6 +333,28 @@ export class DecisionService {
     }
     const view = (data: unknown) => ({ ok: true, space: sid, rev: current.rev, data })
     switch (op) {
+      case 'blindSpots': {
+        const d = resultFor(p, args)
+        const report = blindSpots(d)
+        const size = 12,
+          first = offset.parse(args.offset),
+          total = report.rows.length
+        return view({
+          ...report,
+          total,
+          offset: first,
+          prev: first ? Math.max(0, first - size) : -1,
+          next: first + size < total ? first + size : -1,
+          rows: report.rows.slice(first, first + size).map(r => ({
+            ...r,
+            check: r.critical === undefined ? undefined : checkCard(d.checks[r.critical], p),
+          })),
+        })
+      }
+      case 'verificationList':
+        return view(allChecks(resultFor(p, args), p, offset.parse(args.offset)))
+      case 'verificationTrial':
+        return view(checkTrial(resultFor(p, args), args))
       case 'metricDefaults':
         return view(
           args.commute === true
@@ -318,7 +370,18 @@ export class DecisionService {
           p.rev > 1 && op === 'viewVersion' ? this.projects.historical(sid, p.rev - 1).decision : undefined
         const scene = overview(p, d, offset.parse(args.offset), previous)
         return view(
-          op === 'overview' ? { ...scene, map: overviewMap(p, this.projects.discovery?.peek(sid)) } : scene,
+          op === 'overview'
+            ? {
+                ...scene,
+                candidates: pendingIdeas(
+                  p,
+                  this.projects.discovery?.peek(sid),
+                  this.research.read(sid).result,
+                ),
+                reconsider: reconsider(p.decision),
+                map: overviewMap(p, this.projects.discovery?.peek(sid)),
+              }
+            : { ...scene, recall: compareJudgments(d, this.projects.get(sid).decision) },
         )
       }
       case 'trace':
@@ -329,6 +392,8 @@ export class DecisionService {
         return view(detail(p, resultFor(p, args), key.parse(args.id)))
       case 'discovery':
         return view(discoveryView(this.projects, sid, this.research, args))
+      case 'hypotheses':
+        return view(hypothesisView(p, this.research, sid, args))
       case 'insights':
         return view(insights(this.projects, sid, this.research, args))
       case 'graph':

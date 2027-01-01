@@ -173,7 +173,7 @@ namespace Decisphere
                 Below(head, 6), Copy(item.S("quote"), 13, Dark),
                 MarginOf(H(RightGap(Badge(item.S("role"), "blue")), Text("打开原文与核实记录   →", 12, Accent)),
                          0, 9));
-            return Below(Hit(block, () => Source(item.S("doc"), version, item.S("quote")), 15, 13, Paper), 9);
+            return Below(Hit(block, () => Source(item.S("doc"), version, item.S("quote"), item.ContainsKey("start") ? item.N("start") : -1), 15, 13, Paper), 9);
         }
     }
 }

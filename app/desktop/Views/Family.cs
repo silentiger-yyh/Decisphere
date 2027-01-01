@@ -98,6 +98,7 @@ namespace Decisphere
             var worst = Input(m.S("worst"));
             var half = Input(m.S("half"));
             var age = Input(m.S("maxAge"));
+            var verification = Input(m.S("verificationMinutes"));
             var desc = Input(m.S("desc"), 74);
             var latest = Check("按最新核实的观测更新", create || m.B("latest"));
             var enabled = Check("启用此项", create || m.B("enabled"));
@@ -112,6 +113,7 @@ namespace Decisphere
                   Below(Copy("满分值低于零分值时，读数越低越好，硬门槛为上限。只限制、不加权时把权重填为 0。"),
                         14),
                   Col("* *", RightGap(Field("复核间隔（天）· 0 表示不限制", age)), Below(latest)),
+                  Field("预计核实耗时（分钟）· 可留空", verification, "价值相当时优先核实耗时较短的项目。"),
                   Field("适用范围和测量口径", desc), Below(enabled, 6), personal);
             if (commute)
             {
@@ -154,7 +156,8 @@ namespace Decisphere
                                        unit = unit.Text, member = member.Text, place = place.Text,
                                        lat = lat.Text, lon = lon.Text, weight = weight.Text, limit = limit.Text,
                                        ideal = ideal.Text, worst = worst.Text, half = half.Text,
-                                       desc = desc.Text, maxAge = age.Text, enabled = enabled.IsChecked == true,
+                                       verificationMinutes = verification.Text, desc = desc.Text,
+                                       maxAge = age.Text, enabled = enabled.IsChecked == true,
                                        latest = latest.IsChecked == true, personal = personal.IsChecked == true,
                                        commute = commute },
                            640, 758);
@@ -167,6 +170,15 @@ namespace Decisphere
             var parent = Choices(d.Rows("parents"), d.S("parent"), "无上级对象");
             var aliases = Input(d.S("aliases"));
             var status = Pick(d.Strings("statuses"), d.S("status"));
+            var pauseReason = Input(d.S("pauseReason"));
+            pauseReason.MaxLength = 240;
+            var pauseField = Field("暂放原因 · 可选，系统会同时记录硬条件和核实分数", pauseReason);
+            pauseField.Visibility = status.Text == "暂放" ? Visibility.Visible : Visibility.Collapsed;
+            status.SelectionChanged += delegate
+            {
+                pauseField.Visibility =
+                    (string)status.SelectedItem == "暂放" ? Visibility.Visible : Visibility.Collapsed;
+            };
             var note = Input(d.S("note"), 78);
             var lat = Input(d.S("lat"));
             var lon = Input(d.S("lon"));
@@ -176,14 +188,15 @@ namespace Decisphere
                                    "gold"))
                       : null,
                   Col("2* *", RightGap(Field("名称", name)), Field("类型", kind)),
-                  Col("2* *", RightGap(Field("上级对象", parent)), Field("比较状态", status)),
+                  Col("2* *", RightGap(Field("上级对象", parent)), Field("比较状态", status)), pauseField,
                   Field("别名 · 多个用顿号隔开", aliases),
                   Col("* *", RightGap(Field("经度 · 可选", lon)), Field("纬度 · 可选", lat)),
                   Field("备注", note));
             await SaveForm("对象档案", body, "确认对象", "entity",
-                           () => new { id = id, name = name.Text, kind = kind.Text, parent = Selected(parent),
-                                       status = status.Text, aliases = aliases.Text, note = note.Text,
-                                       lat = lat.Text, lon = lon.Text },
+                           () =>
+                               new { id = id, name = name.Text, kind = kind.Text, parent = Selected(parent),
+                                     status = status.Text, pauseReason = pauseReason.Text,
+                                     aliases = aliases.Text, note = note.Text, lat = lat.Text, lon = lon.Text },
                            613, 707);
         }
     }

@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os'
 import { mkdirSync, mkdtempSync, readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -7,7 +8,7 @@ import { randomBytes } from 'node:crypto'
 import assert from 'node:assert/strict'
 const out = path.resolve('test-results', process.env.DESKTOP_RUN || 'native')
 mkdirSync(out, { recursive: true })
-const temp = mkdtempSync(path.resolve('.work/wpf-'))
+const temp = mkdtempSync(path.resolve(tmpdir(), 'wpf-'))
 const app = path.resolve(process.env.DESKTOP_EXE || '.work/stagev2/择境/启动择境.exe')
 const key = randomBytes(32).toString('hex')
 const root = path.join(path.dirname(app), '程序')

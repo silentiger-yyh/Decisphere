@@ -1,4 +1,5 @@
 import { strength } from './evidence.ts'
+import { verificationPlan } from './verification.ts'
 import {
   analyze,
   claimCheck,
@@ -12,55 +13,22 @@ import {
 import type { Analysis, Cell } from '../../core/engine.ts'
 import { tradeOff } from '../../core/ai-reason.ts'
 import { day, fmt, unique } from '../../core/model.ts'
-import type { State, Metric, Scenario, Level } from '../../core/model.ts'
+import type { State, Scenario, Level } from '../../core/model.ts'
 import { discoverIndicators } from '../cognition/indicators.ts'
-import type { Candidate } from '../cognition/indicators.ts'
+import { trialSensitivity } from './stability.ts'
+import { cohort } from './cohort.ts'
+import type { Scope } from './cohort.ts'
+import { canonicalState } from '../../core/fields.ts'
 
-export const ruleVersion = '2.0.0'
+export const ruleVersion = '2.6.0'
 export type DecisionMode = '自动' | '核实' | '探索'
 export type Choice = { mode?: DecisionMode; level?: Level; scenario?: Partial<Scenario>; date?: string }
-type Scope = { metrics: Metric[]; held: { key: string; reason: string }[] }
-
-// Select a comparable cohort. A second metric needs >=2 common subjects with
-// an already selected metric. A disconnected mini-market cannot alter this trial.
-function cohort(s: State, base: Analysis, candidates: Candidate[], level: Level): Scope {
-  const options = candidates.filter(c => c.trial && c.metric.levels.includes(level)).slice(0, 45)
-  const subjects = base.visible.filter(r => !r.paused).map(r => r.entity)
-  const trial = analyze(s, { estimate: true, level, asOf: base.asOf, metrics: [] })
-  const pool = options
-    .map(c => ({
-      metric: c.metric,
-      ids: new Set(subjects.filter(e => trial.examine(e, c.metric).val !== null).map(e => e.id)),
-    }))
-    .filter(p => p.ids.size >= 2)
-  if (!pool.length) return { metrics: [], held: [] }
-  const overlap = (a: Set<string>, b: Set<string>) => {
-    let count = 0
-    for (const id of a) if (b.has(id)) count++
-    return count
-  }
-  const score = pool.map(p =>
-    pool.reduce((sum, q) => {
-      const n = overlap(p.ids, q.ids)
-      return sum + (n >= 2 ? 1 + Math.log2(n) : 0)
-    }, 0),
-  )
-  const main = pool[score.indexOf(Math.max(...score))]
-  const metrics = pool
-    .filter(p => overlap(p.ids, main.ids) >= 2)
-    .slice(0, 12)
-    .map(p => ({ ...p.metric, weight: 1 }))
-  const held = options
-    .filter(x => !metrics.some(m => m.key === x.metric.key))
-    .map(c => ({ key: c.metric.key, reason: '与本组对象重叠不足，或超出本次 12 项试算范围' }))
-  return { metrics, held }
-}
-
 function hasIncoming(a: Analysis) {
   return a.visible.some(r => r.cells.some(c => c.flag === '初判'))
 }
 
-export function decide(s: State, revision: number, choice: Choice = {}) {
+export function decide(state: State, revision: number, choice: Choice = {}) {
+  const s = canonicalState(state)
   const date = choice.scenario?.asOf || choice.date || day()
   const selected = choice.level || choice.scenario?.level || s.profile.level
   const base = { ...choice.scenario, level: selected, asOf: date }
@@ -71,7 +39,7 @@ export function decide(s: State, revision: number, choice: Choice = {}) {
   // Exploratory evidence can widen the admissible observations. Household weights
   // and any explicit scenario (including weight zero) always remain authoritative.
   const custom = choice.scenario?.metrics !== undefined
-  const scope =
+  const scope: Scope =
     cold && !custom && mode !== '核实'
       ? cohort(s, official, candidates, selected)
       : { metrics: [], held: [] }
@@ -97,16 +65,45 @@ export function decide(s: State, revision: number, choice: Choice = {}) {
       : estimate
         ? '待核初判'
         : '核实结果'
+  const sensitivity = trialSensitivity(result, scope)
+  const segment = scope.comparison
+  const local = segment?.kind === '局部'
+  const frame = segment
+    ? (local ? '仅局部对照，' : '全组探索，') +
+      '有读数 ' +
+      segment.covered +
+      ' / ' +
+      segment.total +
+      ' 个对象。'
+    : ''
+  const waiting = cold && !custom && !trial && mode !== '核实'
+  const question = waiting
+    ? candidates
+        .filter(c => !c.adopted && c.metric.levels.includes(selected) && c.hold)
+        .sort((a, b) => b.subjects - a.subjects || b.origins - a.origins)[0]
+    : undefined
   const reason = trial
-    ? '用可比较的 ' +
+    ? frame +
+      (scope.metrics.length === 1
+        ? '仅按「' + scope.metrics[0].label + '」作单项对照，不能代表综合适配度。'
+        : '') +
+      '用可比较的 ' +
       scope.metrics.length +
-      ' 个指标等权试算。每项只在当前样本内比较，最好值为 100 分、最差值为 0 分。还未设为家庭偏好。'
-    : custom
-      ? '使用情景中指定的权重、门槛和条件。' +
-        (estimate ? '含原文可核对的待核读数。' : '未知项保留贡献区间。')
-      : estimate
-        ? '沿用家庭权重，加入能定位原文的待核实观测。实际门槛仍需本人确认。'
-        : '仅采用已核实的读数。未知项保留 0 至满分的贡献范围。'
+      ' 个指标等权试算。最好 100 分、最差 0 分，端点随比较集变化。未设为家庭偏好。' +
+      (scope.metrics.some(m => m.key === 'quote') ? '挂牌价只反映报价，不能核验购置总成本。' : '') +
+      (sensitivity?.text ?? '') +
+      (sensitivity?.warning ?? '')
+    : waiting
+      ? '未设置评价权重，暂时没有可用于共同试算的指标。' +
+        (question
+          ? '「' + question.metric.label + '」' + question.hold + '。' + question.rule
+          : '请补充可比较的观测或说明偏好。')
+      : custom
+        ? '使用情景中指定的权重、门槛和条件。' +
+          (estimate ? '含原文可核对的待核读数。' : '未知项保留贡献区间。')
+        : estimate
+          ? '沿用家庭权重，加入能定位原文的待核实观测。实际门槛仍需本人确认。'
+          : '仅采用已核实的读数。未知项保留 0 至满分的贡献范围。'
   const scopeWarning = !!result.leader && (result.contenders.length > 0 || result.tie)
   const lead = result.leader
   const certainty = !lead
@@ -119,11 +116,15 @@ export function decide(s: State, revision: number, choice: Choice = {}) {
         ? '区间重叠，补充资料可能改变顺序'
         : result.ready.length === 1
           ? '当前只有一个可排序对象'
-          : estimate
-            ? '在上述试算条件下领先'
-            : '现有可比范围内领先'
+          : local
+            ? '只在有读数的局部对象中领先'
+            : trial && scope.metrics.length === 1
+              ? '仅作单项样本对照'
+              : estimate
+                ? '在上述试算条件下领先'
+                : '现有可比范围内领先'
   const title = lead
-    ? result.headline || lead.entity.name
+    ? (local ? '局部对照 · ' : '') + (result.headline || lead.entity.name)
     : result.visible.some(r => r.blocked.length)
       ? '先核对家庭硬限制'
       : result.visible.length
@@ -137,15 +138,21 @@ export function decide(s: State, revision: number, choice: Choice = {}) {
         Number(b.c.metric.limit !== null) - Number(a.c.metric.limit !== null) || b.c.weight - a.c.weight,
     )
   const pending = verify.find(t => t.r === lead) ?? verify[0]
-  const action = pending
-    ? '先核实' + pending.r.entity.name + '的' + pending.c.metric.label + ' ' + valueLabel(pending.c)
-    : next
-      ? next.action + ' · ' + next.r.entity.name + '的' + next.c.metric.label
-      : result.visible[0]?.blocked.length
-        ? '查看拦截原因，模拟放宽条件后的变化。'
-        : lead
-          ? '检查领先项的单一来源和反例。'
-          : '补充明确对象、日期和数值的资料，或在认知探索中查看线索。'
+  const checks = verificationPlan(result, verify)
+  const first = checks[0]
+  const action = first
+    ? first.tag + ' · ' + first.r.entity.name + '的' + first.c.metric.label + '。' + first.explain
+    : pending
+      ? '先核实' + pending.r.entity.name + '的' + pending.c.metric.label + ' ' + valueLabel(pending.c)
+      : next
+        ? next.action + ' · ' + next.r.entity.name + '的' + next.c.metric.label
+        : result.visible[0]?.blocked.length
+          ? '查看拦截原因，模拟放宽条件后的变化。'
+          : lead
+            ? '检查领先项的单一来源和反例。'
+            : question
+              ? question.question
+              : '补充明确对象、日期和数值的资料，或在认知探索中查看线索。'
   return {
     revision,
     ruleVersion,
@@ -157,6 +164,7 @@ export function decide(s: State, revision: number, choice: Choice = {}) {
     result,
     candidates,
     scope,
+    sensitivity,
     estimate,
     trial,
     basis,
@@ -167,6 +175,7 @@ export function decide(s: State, revision: number, choice: Choice = {}) {
     next,
     pending,
     verify,
+    checks,
     rationale: lead ? explain(lead) : reason,
     comparison: tradeOff(result),
   }

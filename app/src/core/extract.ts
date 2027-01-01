@@ -13,64 +13,24 @@ import {
   levels,
 } from './model.ts'
 import type { Claim, Metric, Entity, State, Evidence, Kind, Level } from './model.ts'
+import {
+  categoricalLabel,
+  compositeColumns,
+  possibleUnit,
+  literalReading,
+  generalUnits,
+  incompatibleRole,
+  distanceSuffix,
+  metricalTail,
+} from './measurement.ts'
 import { groupSources, reasonInactive } from './engine.ts'
-export function derivedKey(label: string, unit: string) {
-  const str = label.trim() + '|' + unit.trim()
-  let hash = 2166136261
-  for (let i = 0; i < str.length; i++) {
-    hash ^= str.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
-  }
-  return 'field_' + (hash >>> 0).toString(36)
-}
-const dict: Record<string, string[]> = {
-  cost: [
-    '总成本',
-    '购置成本',
-    '购房总成本',
-    '购置总成本',
-    '总支出',
-    '落地价',
-    '含税总价',
-    '买入全款',
-    '全款含税',
-  ],
-  quote: ['挂牌价', '挂牌', '报价', '叫价', '房东要价', '要价'],
-  sold: ['成交价', '成交总价', '成交'],
-  area: ['建面', '建筑面积', '面积'],
-  bed: ['卧室数', '卧室', '卧室数量', '房间数', '户型'],
-  noise: ['夜间噪声', '夜间噪音', '夜晚噪声', '卧室夜间噪声', '夜间分贝'],
-  park: ['步行到公园', '公园步行', '走到公园', '距公园步行', '步行至公园'],
-  light: ['日照', '日照时长', '采光时长'],
-  fee: ['物业费', '物业管理费'],
-}
-const unitMap: Record<string, string> = {
-  万元: '万',
-  万人民币: '万',
-  平方米: '㎡',
-  平米: '㎡',
-  平: '㎡',
-  m2: '㎡',
-  分贝: 'dB',
-  db: 'dB',
-  房: '室',
-  居: '室',
-  分钟: '分钟',
-  min: '分钟',
-  公里: 'km',
-  米: 'm',
-  时: '小时',
-  '%': '%',
-  '元/平': '元/㎡',
-  '元/平米': '元/㎡',
-}
-export const normUnit = (u: string) => unitMap[u.toLowerCase()] || u
+import { countKeys, homeFacts, housingField, timeKeys, excludesFees } from './housing.ts'
+import { dict, derivedKey, fieldFor, normUnit, vocabulary, fieldUnit } from './fields.ts'
+export { derivedKey, fieldFor, normUnit } from './fields.ts'
 const mini = (s: string) => s.normalize('NFKC').replace(/\s/g, '').toLowerCase()
 const escapeRe = (s: string) => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
 const skipPattern =
   /^(?:第|约|有|是|才|共|仅|超|到|耗时|物件|编号|日期|联系|楼栋|截图|摘录点|电话|门牌|楼号|房号|单元|发表|数据|时间)$/
-const generalUnits =
-  '元/平米|元/平|元/㎡|元/车位|元/月|元/年|元/次|平米|平方米|㎡|m2|分钟|分贝|dB|小时|公里|万元|万|秒|米|kg|km|年|月|天|次|个|户次|户|层|室|房|居|%|分|套|平|台|座|m|元|间|辆|处|盏|分米|毫米|厘米|毫升|千瓦时|千瓦|℃|度|站'
 const chinese: Record<string, string> = {
   一: '1',
   二: '2',
@@ -83,32 +43,10 @@ const chinese: Record<string, string> = {
   八: '8',
   九: '9',
 }
-export function fieldFor(name: string, unit: string, ms: Metric[]) {
-  const label = name.trim()
-  const m = ms.find(x =>
-    [
-      x.label,
-      ...(dict[x.key] || []),
-      ...(x.commute
-        ? [
-            x.routeLabel || '',
-            x.place,
-            x.member + '通勤',
-            '到' + x.place,
-            x.place + '通勤',
-            x.member + '到' + x.place,
-          ]
-        : []),
-    ]
-      .filter(Boolean)
-      .some(a => mini(a) === mini(label)),
-  )
-  return m || { key: derivedKey(label, unit), label, unit }
-}
 export function measurements(text: string, ms: Metric[], target: string) {
   if (!target || !text.trim()) return []
   const fields: Claim[] = []
-  const phrases = ms
+  const phrases = vocabulary(ms)
     .flatMap(m =>
       [
         m.label,
@@ -136,7 +74,14 @@ export function measurements(text: string, ms: Metric[], target: string) {
     '(-?\\d+(?:\\.\\d+)?)(' + generalUnits + (customUnits ? '|' + customUnits : '') + ')?',
     'gi',
   )
-  for (const part of text.slice(0, 200000).split(/[，,。！!？?；;｜|\r\n、]/)) {
+  const contents = text.slice(0, 200000)
+  const partialCosts = new Set(
+    contents
+      .split(/[。！!？?；;\r\n]/)
+      .filter(excludesFees)
+      .flatMap(v => v.split(/[，,｜|、]/)),
+  )
+  for (const part of contents.split(/[，,。！!？?；;｜|\r\n、]/)) {
     if (!part.trim() || part.length > 1500) continue
     const t = mini(part).replace(/([一二两三四五六七八九])(?=[室房居])/g, (_, k) => chinese[k])
     if (
@@ -145,12 +90,37 @@ export function measurements(text: string, ms: Metric[], target: string) {
       )
     )
       continue
+    const literal = literalReading(part)
+    const facts = homeFacts(part)
+    for (const { key, value } of facts) {
+      if (fields.length >= 80 || fields.some(c => c.key === key && c.value === value)) continue
+      const field = ms.find(m => m.key === key) ?? housingField(key)
+      fields.push(makeClaim(target, field, value, { quote: part.trim().slice(0, 450) }))
+    }
     for (const hit of t.matchAll(num)) {
       if (fields.length >= 80) break
       const idx = hit.index!
       let unit = normUnit(hit[2] || '')
+      const full = metricalTail(t.slice(idx + hit[1].length))
       const before = t.slice(0, idx).replace(/[:：=为约是达]+$/g, '')
-      const after = t.slice(idx + hit[0].length)
+      let after = t.slice(idx + hit[0].length)
+      if (full) {
+        unit = full
+        after = ''
+      }
+      if (
+        literal &&
+        literal.value === Number(hit[1]) &&
+        hit[2] &&
+        after &&
+        mini(literal.raw) === hit[2] + after
+      ) {
+        if (categoricalLabel(literal.label)) continue
+        unit = literal.unit
+        after = ''
+      }
+      if (unit === '室' || unit === '年' || /^(?:个|间)?(?:独立的?)?卧/.test(t.slice(idx + hit[1].length)))
+        continue
       if (!unit && /^[年月日栋幢号期单楼室:]/.test(after)) continue
       if (/^起(?:售|步|价)?$/.test(after) || /^(?:起售|以上|以内|以下|起步|起价)/.test(after)) continue
       const perSquare =
@@ -198,19 +168,15 @@ export function measurements(text: string, ms: Metric[], target: string) {
       const fits = phrases.filter(p => before.endsWith(p.s))
       let m: Pick<Metric, 'key' | 'label' | 'unit'> | undefined = fits[0]?.m
       if (m && fits.some(f => f.s === fits[0].s && f.m.key !== m?.key)) continue
-      if (
-        !m &&
-        unit === '室' &&
-        (!after || /^(?:\d+[厅卫]|[两一二三厅卫朝南北])/.test(after)) &&
-        Number(hit[1]) < 20
-      )
-        m = ms.find(q => q.key === 'bed')
+      if (m && (countKeys.includes(m.key) || timeKeys.includes(m.key))) continue
+      if (m?.key === 'cost' && (partialCosts.has(part) || /不含|未含|另算|另付|另计|待加|需另/.test(t)))
+        continue
       if (
         !m &&
         unit === '㎡' &&
         !/套内|实用|赠送|绿地|占地|公摊|阳台|客厅|卧室|花园|单价|均价/.test(before)
       )
-        m = ms.find(q => q.key === 'area')
+        m = housingField('unspecifiedArea')
       let val = Number(hit[1])
       if (m && m.unit === '万' && unit === '元') {
         val /= 10000
@@ -236,8 +202,10 @@ export function measurements(text: string, ms: Metric[], target: string) {
           /[个第]$|摘录|截图片段|来源|日期|电话|单元|楼栋|房号|发布时间|房东挂牌|周末拍的/.test(label)
         )
           continue
-        m = { key: derivedKey(label, unit), label, unit }
+        m = fieldFor(label, unit, ms)
+        if (m.unit !== unit) continue
       }
+      if (m && incompatibleRole(part, m.label, m.unit, val)) continue
       if (!m || !Number.isFinite(val) || Math.abs(val) > 1e10) continue
       if (
         ['bed', 'area', 'cost', 'quote', 'sold', 'noise', 'light', 'park', 'fee'].includes(m.key) &&
@@ -276,12 +244,16 @@ export function mentions(text: string, aliases: ReturnType<typeof aliasIndex>) {
       .map(a => a.id),
   )
 }
+// All suffix-based recognizers share this rejection rule. A place stated
+// explicitly in a named field does not rely on a suffix guess.
+export const ordinaryPhrase = (name: string) =>
+  distanceSuffix(name) || /这里|那里|家里|群里|看到|信息|楼下|公里|卧室|走到|距离|乘车|换乘/.test(name)
 export function suggestNames(text: string) {
   const list: { name: string; kind: Kind }[] = []
   const re =
     /(?:^|[，,:：\s、。|｜「【])(?:武汉市?|我在|今天去|看了|小区名称|小区|房源|楼盘)?([\u4e00-\u9fa5A-Za-z0-9·]{2,11}?(小区|花园|公馆|公寓|家园|名苑|新城|雅苑|华府|里|湾|庭|苑|板块|地铁站|广场|公园|高架|大学|小学|医院|站))(?:[A-Za-z\d第一期二三四五六七八九栋幢]|(?=[，：,。·\s|｜【】」]|$))/g
   for (const x of text.slice(0, 5000).matchAll(re)) {
-    if (/这里|那里|家里|群里|看到|信息|楼下|公里|卧室|走到|距离|乘车|换乘/.test(x[1])) continue
+    if (ordinaryPhrase(x[1])) continue
     const k = x[2]
     const kind: Kind =
       k === '板块'
@@ -425,6 +397,7 @@ export function importRows(
 ) {
   if (!rows.length) throw Error('没有可导入的数据行')
   if (rows.length > 5000) throw Error('单批最多 5,000 条，请分批导入')
+  const composite = structured ? compositeColumns(rows) : new Set<string>()
   const ents = [...s.entities],
     created: Entity[] = [],
     docs: Evidence[] = []
@@ -528,11 +501,20 @@ export function importRows(
         const u = normUnit(n[2] || parsed?.[2] || '')
         const field = fieldFor(parsed?.[1] || label, u, s.profile.metrics)
         if (
+          structured &&
+          !quote &&
+          (composite.has(label) ||
+            categoricalLabel(parsed?.[1] || label) ||
+            !possibleUnit(u) ||
+            (parsed && n[2] && fieldUnit(field.key, parsed[2]) !== fieldUnit(field.key, n[2])))
+        )
+          return
+        if (
           !field.label ||
           field.label.length > 100 ||
           !Number.isFinite(+n[1]) ||
           Math.abs(+n[1]) > 1e10 ||
-          (u && u !== field.unit)
+          (u && fieldUnit(field.key, u) !== field.unit)
         )
           return
         const cell = label + '：' + value

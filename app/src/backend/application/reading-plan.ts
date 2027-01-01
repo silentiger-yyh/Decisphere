@@ -63,7 +63,9 @@ export function readingPlan(p: Snapshot, jobs: ActiveJob[], value: unknown) {
       ' 字 · ' +
       parts +
       ' 段' +
-      (group === 'resume' ? '。已完成的分段在同一连接下会复用。' : '。') +
+      (group === 'resume'
+        ? '。已完成的分段在同一连接下会复用。遇到截断或篇数不符的失败批次，确认后会逐篇重试，可能增加请求次数。'
+        : '。') +
       '单次最多合并 ' +
       MAX_DOCS +
       ' 份、' +

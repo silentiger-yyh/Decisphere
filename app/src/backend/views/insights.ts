@@ -1,19 +1,38 @@
 import { z } from 'zod'
 import { unique } from '../../core/model.ts'
 import { unassigned } from '../application/edit.ts'
-import { field } from './decision.ts'
+import { studies, displayIdea, displayStudy } from './investigations.ts'
 import type { Snapshot, Cognition } from '../application/project.ts'
 import type { ResearchService } from '../application/research.ts'
 import type { Projects } from '../application/project.ts'
 
 export function combined(sid: string, p: Snapshot, g: Cognition, research: ResearchService) {
   const { result, ...status } = research.read(sid)
-  const findings = [...(result?.links || []), ...g.links, ...(g.highlights ?? [])].sort(
+  const reports = [...(result?.links || []), ...g.links, ...(g.highlights ?? [])].sort(
     (a, b) => b.priority - a.priority,
   )
   const ideas = p.decision.candidates
-  const uniqueIdeas = (result?.ideas || []).filter(x => !ideas.some(t => t.metric.key === x.metric.key))
-  const candidates = [...uniqueIdeas, ...ideas]
+  const investigations = studies(p, g.atlas, result)
+  const findings = reports.map(f => {
+    const study = investigations.byLink.get(f)
+    return study ? { ...f, possibleSubjects: study.affected, study: displayStudy(p, study) } : f
+  })
+  const uniqueIdeas = [...investigations.candidates.values()].filter(
+    x => !ideas.some(t => t.metric.key === x.metric.key),
+  )
+  const candidates = [
+    ...uniqueIdeas,
+    ...ideas.map(c => {
+      const proposal = investigations.candidates.get(c.metric.key)
+      if (!proposal || c.adopted || !proposal.metric.inspiration) return c
+      return {
+        ...c,
+        metric: { ...c.metric, inspiration: proposal.metric.inspiration },
+        examples: [...proposal.examples, ...c.examples],
+        question: proposal.question,
+      }
+    }),
+  ]
   return { status, findings, candidates }
 }
 const browse = z.object({
@@ -78,12 +97,7 @@ export function insights(projects: Projects, sid: string, research: ResearchServ
       references: f.anchors.length,
       names: f.subjects.map(name).filter(Boolean).slice(0, 3).join('、'),
     })),
-    ideas: ideas.map(c => ({
-      ...c,
-      metric: field(c.metric),
-      stage: c.adopted ? '已采用' : taken.has(c.metric.key) ? '试算中' : c.trial ? '可比较' : '待验证',
-      reserved: p.decision.scope.held.find(t => t.key === c.metric.key)?.reason || '',
-    })),
+    ideas: ideas.map(c => displayIdea(c, p)),
     objects: entities.map(t => ({
       id: t.id,
       name: t.name,

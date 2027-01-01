@@ -1,3 +1,4 @@
+import { checkCard, firstChecks, smallLead } from './verification.ts'
 import { profileChart } from './profile-chart.ts'
 import { z } from 'zod'
 import { branches } from '../../core/robustness.ts'
@@ -6,6 +7,7 @@ import { evidenceReport } from '../../engines/decision/evidence.ts'
 import { fmt, levels, ancestors } from '../../core/model.ts'
 import type { Metric } from '../../core/model.ts'
 import { explain, valueLabel, crossover, differences, bound } from '../../core/engine.ts'
+import { reasonInactive } from '../../core/engine.ts'
 import type { Row } from '../../core/engine.ts'
 import { changesBetween, thresholdTest } from '../../core/ai-reason.ts'
 import { decide, dependence, auditCell, provenance } from '../../engines/decision/index.ts'
@@ -61,39 +63,57 @@ export function displayRow(r: Row, d: Decision) {
     color: r.gate === '拦截' ? 'rust' : r.gate === '待核' || r.gaps.length ? 'gold' : 'jade',
   }
 }
+// Keep the scope and the scale attached to the score. A sample endpoint
+// is easy to misread as a personal recommendation on a small display.
+export function scorePresentation(d: Decision) {
+  const result = d.result,
+    single = d.trial && d.scope.metrics.length === 1
+  const cost = result.metrics.find(m => m.key === 'cost')
+  const basis =
+    cost ?? result.metrics.find(m => m.key === 'quote') ?? (single ? d.scope.metrics[0] : undefined)
+  const gates = result.metrics.some(m => m.limit !== null)
+  const blocked = result.visible.filter(r => r.gate === '拦截').length
+  const pending = result.visible.filter(r => r.gate === '待核').length
+  return {
+    scoreLabel: single ? '单项分' : d.trial ? '试算分' : '匹配分',
+    caption: single
+      ? '单项读数  ·  样本内位置'
+      : d.trial
+        ? '试算分项  ·  样本内位置'
+        : '主要分项  ·  偏好符合度',
+    note: single
+      ? '仅比较「' +
+        d.scope.metrics[0].label +
+        '」。100 分表示这组样本在该项的有利端点，不能据此判断整体适合度。'
+      : '',
+    key: basis?.key,
+    valueLabel: cost
+      ? '总成本'
+      : basis?.key === 'quote'
+        ? '挂牌价'
+        : basis
+          ? basis.label.length > 6
+            ? '单项读数'
+            : basis.label
+          : '总成本',
+    gateText: gates ? pending + ' 个门槛待核   ·   ' + blocked + ' 个未过门槛' : '未设硬门槛',
+    blocked,
+    pending,
+  }
+}
+
 export function overview(p: Snapshot, d: Decision, offset = 0, prior?: Decision) {
   const a = d.result,
     lead = a.leader,
     next = d.next,
     verify = d.pending
-  const rows = a.visible.slice(offset, offset + 12).map(r => displayRow(r, d))
-  const todo = [
-    ...d.verify.map(x => ({
-      id: x.r.entity.id,
-      doc: x.c.used[0]?.doc.id || '',
-      tag: '复核',
-      title: x.c.metric.label + ' ' + valueLabel(x.c),
-      text: x.r.entity.name + ' · 原文已定位',
-    })),
-    ...a.tasks
-      .filter(t => t.mayChange)
-      .map(x => ({
-        id: x.r.entity.id,
-        doc: x.c.refs[0]?.doc.id || '',
-        tag: x.c.flag,
-        title: x.r.entity.name + ' · ' + x.c.metric.label,
-        text: x.c.flag === '冲突' ? x.c.reason : x.action + '，最多影响 ' + fmt(x.c.hi) + ' 分',
-      })),
-    ...a.visible
-      .filter(r => r.blocked.length)
-      .map(r => ({
-        id: r.entity.id,
-        doc: r.blocked[0].used[0]?.doc.id || '',
-        tag: '门槛',
-        title: r.entity.name + ' · ' + r.blocked[0].metric.label,
-        text: explain(r),
-      })),
-  ].slice(0, 3)
+  const presentation = scorePresentation(d)
+  const chart = profileChart(d)
+  const rows = a.visible.slice(offset, offset + 12).map(r => {
+    const primary = r.cells.find(c => c.metric.key === presentation.key)
+    return { ...displayRow(r, d), comparisonValue: primary ? valueLabel(primary) : '—' }
+  })
+  const todo = firstChecks(d).map(t => checkCard(t, p))
   const previous = prior?.result
   const change = previous ? changesBetween(previous, a) : undefined
   const delta = change
@@ -118,7 +138,11 @@ export function overview(p: Snapshot, d: Decision, offset = 0, prior?: Decision)
     ? a.tie
       ? '下界并列'
       : d.estimate
-        ? '探索中暂列第一'
+        ? d.scope.comparison?.kind === '局部'
+          ? '仅在局部样本中领先'
+          : d.trial && d.scope.metrics.length === 1
+            ? '单项样本对照'
+            : '探索中暂列第一'
         : '当前优先比较'
     : !p.s.docs.length
       ? '开始你的判断'
@@ -159,16 +183,21 @@ export function overview(p: Snapshot, d: Decision, offset = 0, prior?: Decision)
     levels,
     revision: p.rev,
     version: d.ruleVersion,
+    comparisonScope: d.scope.comparison,
+    sensitivity: d.sensitivity,
     headline: d.title,
     heroLabel: label,
-    chart: profileChart(d),
+    scoreLabel: presentation.scoreLabel,
+    valueLabel: presentation.valueLabel,
+    scoreNote: lead ? presentation.note : '',
+    chart: chart && { ...chart, caption: presentation.caption },
     advantages: gains,
     against: trade?.right.entity.name ?? '',
     brief: trade && gains.length ? '与 ' + trade.right.entity.name + ' 相比' : expl,
     heroId: target,
     heroScore: lead?.match || '—',
     confidence,
-    explanation: expl,
+    explanation: smallLead(a) + expl,
     action: d.action,
     support: quote?.used[0]?.doc.id || '',
     empty: !p.s.docs.length,
@@ -179,9 +208,9 @@ export function overview(p: Snapshot, d: Decision, offset = 0, prior?: Decision)
     rows,
     todo,
     metrics: a.metrics.length,
-    blocked: a.visible.filter(t => t.gate === '拦截').length,
+    blocked: presentation.blocked,
     comparable: a.ready.length,
-    pending: a.visible.filter(t => t.gate === '待核').length,
+    pending: presentation.pending,
     docs: p.s.docs.length,
     active: p.active.length,
     candidates: d.candidates.filter(c => !c.adopted).length,
@@ -193,8 +222,7 @@ export function overview(p: Snapshot, d: Decision, offset = 0, prior?: Decision)
       '   ·   ' +
       a.ready.length +
       ' 个可比   ·   ' +
-      a.visible.filter(r => r.gate === '拦截').length +
-      ' 个未过门槛',
+      presentation.gateText,
     info:
       p.active.length + ' 份有效资料   /   ' + p.chains + ' 条来源链   /   ' + a.metrics.length + ' 项规则',
     attribution: prior ? movement(prior, d) : undefined,
@@ -241,10 +269,21 @@ export function detail(p: Snapshot, d: Decision, id: string) {
     rule: d.reason,
     certainty: d.certainty,
     version: d.ruleVersion,
+    comparisonScope: d.scope.comparison,
+    sensitivity: d.sensitivity,
     rev: p.rev,
     terms: '综合分 = 各项单项分 × 归一化权重后相加。门槛单独拦截，按区间下界排序。',
     cells: r.cells.map(c => ({
       ...auditCell(c),
+      canMeasure: p.s.profile.level === a.level && p.s.profile.metrics.some(m => m.key === c.metric.key),
+      inspiration: c.metric.inspiration?.anchors.map(ref => {
+        const doc = p.lookup.get(ref.doc)
+        const status = !doc
+          ? '已移除'
+          : reasonInactive(doc, d.date) ||
+            (!doc.text.includes(ref.quote) || doc.date !== ref.date ? '原件已变化' : '提出指标的依据')
+        return { doc: doc?.id ?? '', caption: status + ' · ' + (doc?.title ?? ref.role) }
+      }),
       branches:
         c.flag === '冲突'
           ? branches(p.s, a, r, c).map(

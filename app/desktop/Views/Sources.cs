@@ -56,6 +56,20 @@ namespace Decisphere
                 };
             }
             body.Children.Add(Below(raw));
+            var lineage = d.Obj("lineage");
+            var origin =
+                V(Below(Text(lineage.S("label") + "   ·   " + d.S("chain") + " 份资料", 13, Dark, true), 5),
+                  Copy(lineage.S("note"), 12.5));
+            if (lineage.S("warning") != "")
+                origin.Children.Add(Copy(lineage.S("warning"), 12));
+            foreach (var link in lineage.Rows("links"))
+            {
+                var sibling = link;
+                var button = Btn(sibling.S("title"), () => Source(sibling.S("id"), version), "link", "doc");
+                button.ToolTip = sibling.S("role");
+                origin.Children.Add(button);
+            }
+            body.Children.Add(Below(Box(origin, Paper, 13, 10, Clear), 10));
             if (!old && d.B("active"))
                 body.Children.Add(
                     Below(H(Btn("查找关联与相似段落", () => SourceRelations(id), "link", "mind")), 8));
@@ -78,26 +92,25 @@ namespace Decisphere
                         {
                             var target = new SaveFileDialog { FileName = Path.GetFileName(f.S("name")),
                                                               OverwritePrompt = true };
-                            if (target.ShowDialog(Front) != true)
+                            if (!ChoosePrivateDestination(target))
                                 return;
                             var data = await session.Read("attachment", new { hash = f.S("hash") });
-                            await Task.Run(() => File.WriteAllBytes(target.FileName,
-                                                                    Convert.FromBase64String(data.S("body"))));
+                            await Task.Run(() => Endpoint.SavePrivateBytes(
+                                               target.FileName, Convert.FromBase64String(data.S("body"))));
                         },
                         "", "doc")));
             }
-            body.Children.Add(
-                MarginOf(Heading("观测与核实",
-                                 old ? null
-                                     : Btn("补充观测",
-                                           async () =>
-                                           {
-                                               if (await Observation(d, null))
-                                                   await back();
-                                           },
-                                           "link", "add"),
-                                 "共 " + d.S("chain") + " 份同源资料。可分别核实、修正和停用每一项。"),
-                         0, 10));
+            body.Children.Add(MarginOf(Heading("观测与核实",
+                                               old ? null
+                                                   : Btn("补充观测",
+                                                         async () =>
+                                                         {
+                                                             if (await Observation(d, null))
+                                                                 await back();
+                                                         },
+                                                         "link", "add"),
+                                               "可分别核实、修正和停用每一项。"),
+                                       0, 10));
             if (!d.Rows("observations").Any())
                 body.Children.Add(Below(Copy("暂无可直接量化的观测。原文仍可参与语义检索和线索发现。")));
             foreach (var c in d.Rows("observations"))
@@ -207,6 +220,8 @@ namespace Decisphere
             var name = Input(doc.S("title"));
             var source = Input(doc.S("source"));
             var origin = Input(doc.S("origin"));
+            var independent = Input(doc.S("independent"));
+            independent.MaxLength = 240;
             var text = Input(doc.S("text"), 130);
             var tags = Input(doc.S("tags"));
             var memo = Input(doc.S("memo"), 70);
@@ -220,6 +235,7 @@ namespace Decisphere
             var body =
                 V(Field("标题", name), Field("正文", text, "修订正文会保留旧版本，新提取结果需要重新核实。"),
                   Col("* *", RightGap(Field("来源", source)), Field("来源链标识", origin)),
+                  Field("独立核实经过 · 仅排除疑似转载，修订原文或归属后重填", independent),
                   Col("* *", RightGap(Field("资料日期", date)), Field("有效至", until)),
                   Col("* *", RightGap(Field("内容性质", nature)), Field("原件核实状态", check)),
                   Below(review, 6), Below(localOnly), Field("自定义标签 · 用顿号或逗号分隔", tags),
@@ -236,6 +252,7 @@ namespace Decisphere
                                                            { "check", check.Text },
                                                            { "source", source.Text },
                                                            { "origin", origin.Text },
+                                                           { "independent", independent.Text },
                                                            { "memo", memo.Text },
                                                            { "tags", tags.Text },
                                                            { "verifyAll", review.IsChecked == true },

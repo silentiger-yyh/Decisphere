@@ -58,7 +58,12 @@ for (const { label, zip, hash } of releases) {
       stdio: 'inherit',
       timeout: 165000,
     })
+  const guide = path.join(sub, '自主指标与假设验证.md')
   if (label === '择境') {
+    const chapter = fs.readFileSync(guide, 'utf8')
+    assert.match(chapter, /认知探索 → 假设验证/)
+    assert(!chapter.includes('](../src/'))
+    assert(fs.readFileSync(path.join(sub, '使用说明.md'), 'utf8').includes('](自主指标与假设验证.md)'))
     verify(path.join(root, '择境'))
     test('tests/migration.mjs')
     test('tools/window-test.mjs')
@@ -66,6 +71,7 @@ for (const { label, zip, hash } of releases) {
     env.DESKTOP_RUN = 'release-demo'
     test('tools/window-test.mjs')
   } else {
+    assert.equal(fs.existsSync(guide), false)
     assert.equal(fs.existsSync(env.DESKTOP_EXE), false)
     assert(!fs.existsSync(path.join(sub, '体验万条案例.exe')))
     test('tests/server-launcher.mjs')

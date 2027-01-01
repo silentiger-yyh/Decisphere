@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
@@ -8,7 +9,7 @@ import { resolve, join, dirname } from 'node:path'
 import assert from 'node:assert/strict'
 
 const root = dirname(resolve(process.env.BACKEND_EXE_DIR || '.work/stagev2/择境/程序'))
-const data = mkdtempSync(resolve('.work/host-'))
+const data = mkdtempSync(resolve(tmpdir(), 'host-'))
 const token = randomBytes(32).toString('hex')
 const env = { ...process.env, NODE_PATH: '', DECISPHERE_SERVER_TOKEN: token }
 const shell = join(root, '启动后端.exe')

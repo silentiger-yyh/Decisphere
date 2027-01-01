@@ -12,7 +12,7 @@ import { address, apiPayload, decode, unpack, callAPI } from '../src/backend/ai/
 import { preset, endpoint, sample, flags } from '../src/core/connections.ts'
 import type { Spec, CliSpec, ApiSpec } from '../src/core/connections.ts'
 import { newDoc, asState, day } from '../src/core/model.ts'
-import { estimate } from '../src/core/intelligence.ts'
+import { estimate } from '../src/engines/decision/estimate.ts'
 import { cliSource, mockEndpoint, responseFor } from './connection-fixture.mts'
 import { validity } from '../src/core/archive.ts'
 

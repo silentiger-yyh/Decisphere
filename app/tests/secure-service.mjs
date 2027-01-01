@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os'
 import { spawn, execFileSync } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { once } from 'node:events'
@@ -7,7 +8,7 @@ import { resolve, join } from 'node:path'
 import https from 'node:https'
 import assert from 'node:assert/strict'
 const openssl = process.env.OPENSSL || 'C:/Program Files/Git/usr/bin/openssl.exe'
-const data = mkdtempSync(resolve('.work/tls-'))
+const data = mkdtempSync(resolve(tmpdir(), 'tls-'))
 const key = join(data, 'priv.pem'),
   cert = join(data, 'cert.pem')
 const cwd = resolve(process.env.BACKEND_EXE_DIR || '.work/stagev2/择境/程序')

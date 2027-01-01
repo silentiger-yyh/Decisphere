@@ -1,3 +1,4 @@
+import { canPlot, graphLinks } from './graph-links.ts'
 import { globalGraph } from './global-graph.ts'
 import { z } from 'zod'
 import { decisionScene, geoscene } from '../../core/geometry.ts'
@@ -131,7 +132,7 @@ function network(p: Snapshot, links: Finding[], id: string) {
   }
   const relevantLinks = links.filter(
     t =>
-      t.subjects.some(v => ids.has(v)) &&
+      (t.subjects.some(v => ids.has(v)) || t.possibleSubjects?.includes(focus.id)) &&
       t.priority >= 60 &&
       t.type !== '条件推断' &&
       t.type !== '跨资料关联',
@@ -147,6 +148,7 @@ function network(p: Snapshot, links: Finding[], id: string) {
         info: t.type + '  ·  ' + t.anchors.length + ' 处引文',
         action: 'link',
         target: t.title,
+        finding: t,
         doc: t.anchors[0]?.doc || '',
       },
       focus.id,
@@ -299,18 +301,11 @@ function other(scene: Scene, p: Snapshot, focus: string) {
 }
 function events(p: Snapshot, focus: string, key: string) {
   const a = p.decision.result
-  const focusRow = a.rows.find(r => r.entity.id === focus) ?? a.leader ?? a.visible[0]
+  const focusRow = a.rows.find(r => r.entity.id === focus)
   const all = focusRow?.cells || []
   const chosen =
     all.find(c => c.metric.key === key) ?? all.slice().sort((x, y) => y.refs.length - x.refs.length)[0]
-  const eligible =
-    chosen?.refs.filter(
-      r =>
-        !r.doc.inactiveAt &&
-        !r.claim.inactiveAt &&
-        claimCheck(r.doc, r.claim) !== '已否定' &&
-        claimDate(r.doc, r.claim),
-    ) || []
+  const eligible = chosen?.refs.filter(r => canPlot(r, chosen)) ?? []
   const selected = eligible.slice(0, 24).reverse()
   const xs = selected.map(r => Date.parse(claimDate(r.doc, r.claim))),
     ys = selected.map(r => r.claim.value)
@@ -335,7 +330,7 @@ function events(p: Snapshot, focus: string, key: string) {
     edges: nodes.slice(1).map((n, i) => ({ a: nodes[i].id, b: n.id, label: '记录先后', open: true })),
     missing: eligible.length - selected.length,
     description: chosen
-      ? focusRow.entity.name +
+      ? focusRow!.entity.name +
         ' · ' +
         chosen.metric.label +
         '。横向为记录日期，纵向为读数，包含被替代和过期的快照。'
@@ -366,8 +361,7 @@ export function graph(p: Snapshot, findings: Finding[], raw: unknown) {
         .slice(0, 3)
         .map(m => m.key)
   const focus =
-    ((view === '认知关联' && a.nodes.some(n => n.id === data.focus)) ||
-    a.rows.some(r => r.entity.id === data.focus)
+    (a.nodes.some(n => n.id === data.focus) || a.rows.some(r => r.entity.id === data.focus)
       ? data.focus
       : '') ||
     a.leader?.entity.id ||
@@ -395,6 +389,8 @@ export function graph(p: Snapshot, findings: Finding[], raw: unknown) {
     const ratio = (1040 / (1040 + depth * 0.45)) * zoom * fit
     return { x: 475 + h * ratio, y: 298 - up * ratio, depth, ratio }
   }
+  const linked = graphLinks(p, focus, view, axisKeys[0])
+  const selected = a.entities.get(focus)
   const nodes = scene.nodes as Node[],
     edges = scene.edges as Link[]
   // Fit before explicit zoom. No point should be clipped at the default scale,
@@ -504,7 +500,8 @@ export function graph(p: Snapshot, findings: Finding[], raw: unknown) {
       left: c.x - size / 2,
       top: c.y - size / 2,
       size,
-      finding: n.finding ?? (n.action === 'link' ? findings.find(x => x.title === n.target) : undefined),
+      finding: n.finding,
+      ...linked(n),
       labelLeft: left,
       labelTop: top ?? 0,
       labelWidth: width,
@@ -521,6 +518,16 @@ export function graph(p: Snapshot, findings: Finding[], raw: unknown) {
   return {
     view,
     focus,
+    subject: selected?.name || '',
+    focusNote: !selected
+      ? ''
+      : view === '时间演变' && !nodes.length
+        ? selected.name + ' 缺少当前指标同口径、有日期的观测。'
+        : view === '地理位置' && !nodes.some(n => n.id === focus)
+          ? selected.name + ' 暂无坐标，图中仅显示其他已有坐标的地点。'
+          : !['时间演变', '认知关联'].includes(view) && !nodes.some(n => n.id === focus)
+            ? selected.name + ' 当前不在这个视图的可比较范围内。'
+            : '',
     axes: axisKeys,
     yaw,
     pitch,
@@ -530,7 +537,7 @@ export function graph(p: Snapshot, findings: Finding[], raw: unknown) {
     lines: [...plane, ...lines],
     description: scene.description,
     choices:
-      view === '认知关联'
+      view === '认知关联' || (selected && !a.rows.some(r => r.entity.id === focus))
         ? a.nodes.map(e => ({ id: e.id, name: e.name }))
         : a.rows.map(r => ({ id: r.entity.id, name: r.entity.name })),
     axisChoices: a.metrics.map(m => ({ id: m.key, name: m.label })),

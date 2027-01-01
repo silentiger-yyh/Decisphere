@@ -170,7 +170,10 @@ export function resolver(s: State, candidates: { name: string; kind: Kind }[]) {
     }
     if (direct.length === 1 && direct[0].id !== target.id && !chain.some(n => n.id === direct[0].id))
       return empty('与资料已有归属不同')
-    if (/成本|成交|挂牌|卧室|户型|建筑面积|套内面积/.test(hit.label) && target.kind !== '房源')
+    if (
+      /成本|成交|挂牌|卧室|户型|建筑面积|套内面积|面积（口径待核）/.test(hit.label) &&
+      target.kind !== '房源'
+    )
       return empty('没有明确到房号')
     return { chain: chain.filter(e => !existing.has(e.id)), target, reason: target.kind + '名称与原文相符' }
   }

@@ -67,6 +67,23 @@ test('时间是证据的适用条件，跨午夜、临界时刻、缺时间和�
   assert.equal(overlap(['每周一、三、五 09:00', '周五 09:00']).classification, '未知')
   assert.equal(overlap(['周五 09:00以后', '周五 10:00']).classification, '未知')
   assert.equal(overlap(['下周五 09:00', '上周五 10:00']).classification, '未知')
+  for (const sep of ['至', '-', '–', '—', '～', '~', '到', '－']) {
+    assert.equal(overlap(['每周二 20:40 经过', '每周二 20:00' + sep + '22:00 检修']).classification, '重叠')
+  }
+  assert.equal(overlap(['周二 20:40', '周一至周五 20:00–22:00']).classification, '重叠')
+  assert.equal(overlap(['周二 20:40', '周末 20:00–22:00']).classification, '错开')
+  assert.equal(overlap(['周一 00:08', '周末 23:45 到次日00:15']).classification, '重叠')
+  for (const label of [
+    '周二 2026-07-03 20:00-22:00',
+    '周二 20:00–22:00 节假日除外',
+    '周二 20:00–25:00',
+    '周二 20:00–',
+    '周二 20:00–20:00',
+    '周二 20:00 和21:00',
+    '周二 20:40 左右',
+  ]) {
+    assert.equal(overlap(['周二 20:40', label]).classification, '未知', label)
+  }
 })
 test('原始文字无主题、无向量、未声明对象，也可搭起三个接点的四份资料路径，撤回即断开', async () => {
   const texts = [
@@ -287,6 +304,29 @@ test('时间图以引用原文为准 · 周日跨周、只有星期、临界时�
   const s = morning.rows[1]
   if (!('spans' in s)) throw Error('没有时段')
   assert(s.spans[0].x < position && s.spans[0].width + s.spans[0].x > position)
+  const { scheduled } = await import('../src/engines/cognition/discovery/conditions.ts')
+  const triple = ['周二 20:40 经过栈桥', '每周三 20:00-22:00 开放侧厅', '周二 20:00 至 22:00 检修电梯']
+  assert.equal(overlap(scheduled(triple).map(t => t.text)).classification, '错开')
+  const multi = timeBand(
+    {
+      type: '条件错开',
+      title: '三条依据',
+      body: '',
+      action: '',
+      priority: 0,
+      subjects: [],
+      anchors: triple.map(t => cite(newDoc({ text: t }), '依据', t)),
+    },
+    3,
+  )!
+  assert.deepEqual(
+    multi.rows.map(r => r.n),
+    [1, 2, 3],
+  )
+  triple[1] = '工作日节假除外，临时开放'
+  assert.equal(overlap(scheduled(triple).map(t => t.text)).classification, '未知')
+  triple[1] = '栈桥依赖这里的电梯'
+  assert.equal(overlap(scheduled(triple).map(t => t.text)).classification, '重叠')
   const diff = chart('每周五 16:30 出发', '每周三休馆', '条件错开')
   assert(diff.weekly)
   assert.equal(diff.ticks.length, 7)

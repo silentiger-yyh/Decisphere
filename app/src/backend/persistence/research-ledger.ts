@@ -1,9 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { StoredBatch } from '../../engines/cognition/discovery/reading.ts'
-import type { Reason } from '../../engines/cognition/discovery/recombine.ts'
+import type { Reason, ReviewRoute } from '../../engines/cognition/discovery/recombine.ts'
 
 export type CrossPlan = {
-  routes: { ids: string[]; why: Reason }[]
+  work?: import('../application/discovery.ts').Work
+  problem?: string
+  routes: ReviewRoute[]
   batches: string[][]
   reasons: Record<Reason, number>
   paired: number

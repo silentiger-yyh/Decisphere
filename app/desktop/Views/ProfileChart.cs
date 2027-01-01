@@ -78,7 +78,8 @@ namespace Decisphere
         }
         private static FrameworkElement ProfileBars(J chart)
         {
-            var mini = V(Below(Text("主要分项  ·  偏好符合度", 12, Muted), 17));
+            var caption = chart.S("caption");
+            var mini = V(Below(Text(caption == "" ? "主要分项  ·  偏好符合度" : caption, 12, Muted), 17));
             foreach (var r in chart.Rows("mini"))
             {
                 mini.Children.Add(Below(Col("* a", Text(r.S("name"), 13, Dark, true),

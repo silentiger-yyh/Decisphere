@@ -1,3 +1,4 @@
+import { pauseRecord, reconsider, recordJudgment } from '../../engines/decision/memory.ts'
 import { z } from 'zod'
 import {
   checks,
@@ -9,6 +10,7 @@ import {
   commute,
   makeClaim,
   newEntity,
+  newDoc,
   scenarioFor,
   validHalf,
   kinds,
@@ -18,9 +20,10 @@ import {
 import type { Metric, Evidence, Change, Scenario, Claim, State } from '../../core/model.ts'
 import { dropAuto } from '../../core/intelligence.ts'
 import { claimCheck, reasonInactive } from '../../core/engine.ts'
+import { readingProblem } from '../../core/housing.ts'
 import { validity } from '../../core/archive.ts'
 import { routePlace } from '../../core/meaning.ts'
-import { derivedKey } from '../../core/extract.ts'
+import { definition, derivedKey, fieldFor } from '../../core/fields.ts'
 import { ingest } from '../../engines/cognition/intake.ts'
 import { key, small, tagList, dateInput } from './intake.ts'
 import type { Snapshot } from './project.ts'
@@ -52,6 +55,7 @@ const entity = z.object({
   parent: small.default(''),
   status: z.enum(['比较中', '重点关注', '暂放', '背景']),
   aliases: z.string().max(2400).default(''),
+  pauseReason: small.optional(),
   note: long.default(''),
   lat: maybe.default(null),
   lon: maybe.default(null),
@@ -66,6 +70,7 @@ const metricInput = z.object({
   worst: number,
   half: maybe.optional(),
   maxAge: number.pipe(z.number().int().min(0).max(36500)),
+  verificationMinutes: maybe.optional(),
   member: small.default(''),
   place: small.default(''),
   commute: z.boolean().default(false),
@@ -94,6 +99,7 @@ const docEdit = address.extend({
   title,
   source: title,
   origin: small,
+  independent: small.optional(),
   date: dateInput,
   until: dateInput,
   tags: z.string().max(2400),
@@ -205,16 +211,25 @@ function modifyMetric(s: State, args: unknown, ideas: Candidate[]): Change {
   } else {
     if (metric?.commute) throw new LocalError('通勤规则请在家庭通勤中编辑。')
     if (!input.label) throw new LocalError('请填写指标名称。')
+    const field = fieldFor(input.label, input.unit, [])
+    const policy = definition(field.key)
+    if (!metric && !idea) {
+      if (profile.metrics.some(v => v.key === field.key))
+        throw new LocalError('该口径已有规则，请直接编辑原指标。')
+      if (field.unit !== input.unit)
+        throw new LocalError('该口径的标准单位为「' + field.unit + '」，请换算后录入。')
+    }
     m =
       metric ??
       idea?.metric ??
       makeMetric(
-        derivedKey(input.label, input.unit),
+        field.key,
         input.label,
         input.unit,
         input.ideal,
         input.worst,
         input.weight,
+        policy ? { levels: policy.levels, latest: policy.latest, maxAge: policy.maxAge } : {},
       )
     if (m.unit !== input.unit && (metric || idea))
       throw new LocalError('历史指标的单位不能改变。可添加其他口径。')
@@ -226,6 +241,10 @@ function modifyMetric(s: State, args: unknown, ideas: Candidate[]): Change {
     label,
     unit: input.commute ? '分钟' : input.unit,
     key: m.key,
+    verificationMinutes:
+      input.verificationMinutes === undefined
+        ? m.verificationMinutes
+        : (input.verificationMinutes ?? undefined),
     half: input.half ?? undefined,
     personal: input.personal ?? m.personal,
   }
@@ -235,7 +254,13 @@ function modifyMetric(s: State, args: unknown, ideas: Candidate[]): Change {
       throw new LocalError('经度应在 ±180°，纬度应在 ±90° 范围内。')
     next.point = lat != null && lon != null ? { lat, lon } : null
   }
-  if (profile.metrics.some(x => x.key !== next.key && x.label === next.label))
+  if (
+    profile.metrics.some(
+      x =>
+        x.key !== next.key &&
+        x.label.normalize('NFKC').replace(/\s/g, '') === next.label.normalize('NFKC').replace(/\s/g, ''),
+    )
+  )
     throw new LocalError('指标名称已存在，请改名或编辑原指标。')
   const list = [...profile.metrics.filter(t => t.key !== next.key), next]
   return {
@@ -313,6 +338,7 @@ function modifyDocument(p: Snapshot, raw: unknown): Change {
     ...old,
     ...values,
     text: changed ? text! : old.text,
+    independent: changed || reassigned ? undefined : (values.independent ?? old.independent),
     tags: tagList(tags),
     targets: target === undefined ? old.targets : target ? [target] : [],
   }
@@ -397,6 +423,38 @@ export function edit(p: Snapshot, op: string, args: unknown, ideas = p.decision.
       return modifyMetric(s, args, ideas)
     case 'observation':
       return modifyObservation(p, args)
+    case 'measure': {
+      const v = z
+        .object({
+          key,
+          target: key,
+          value: number,
+          date: z.iso.date(),
+          note: small.min(1),
+          verified: z.boolean(),
+        })
+        .parse(args)
+      const m = profile.metrics.find(t => t.key === v.key)
+      const e = p.decision.result.entities.get(v.target)
+      if (!m || !e || !isLevel(e.kind) || !m.levels.includes(e.kind) || v.date > p.date)
+        throw new LocalError('请核对指标、适用对象和实测日期。')
+      const problem = readingProblem(m, v.value)
+      if (problem) throw new LocalError(problem + '。')
+      const quote = m.label + ' ' + v.value + m.unit + '。' + v.note
+      const d = newDoc({
+        title: ('实测 · ' + e.name + ' · ' + m.label).slice(0, 200),
+        text: quote,
+        targets: [e.id],
+        check: v.verified ? '已核实' : '待核实',
+        nature: '事实',
+        localOnly: true,
+        channel: '实地考察',
+        source: '本人实测',
+        date: v.date,
+        claims: [makeClaim(e.id, m, v.value, { quote })],
+      })
+      return { title: '补充实测 · ' + m.label, put: [d] }
+    }
     case 'editDoc':
       return modifyDocument(p, args)
     case 'validity': {
@@ -428,16 +486,39 @@ export function edit(p: Snapshot, op: string, args: unknown, ideas = p.decision.
         : [...profile.ignored, id]
       return { title: '修改候选指标的可见范围', put: [{ ...profile, ignored }] }
     }
+    case 'remember': {
+      const { note, basisRevision } = z
+        .object({ note: z.string().trim().min(1).max(3000), basisRevision: z.number().int().positive() })
+        .parse(args)
+      if (basisRevision !== p.rev) throw new LocalError('记录期间判断已变，请重新打开当前判断。')
+      return {
+        title: '记录家庭判断 · ' + p.date,
+        put: [{ ...profile, judgment: recordJudgment(p.decision, note) }],
+      }
+    }
+    case 'keepPaused': {
+      const { id, token } = address.extend({ token: small.min(1) }).parse(args)
+      const e = s.entities.find(x => x.id === id)
+      if (!e?.pause || !reconsider(p.decision).some(t => t.id === id && t.token === token))
+        throw new LocalError('这条提醒已经变化，请重新查看。')
+      return { title: '继续暂放 · ' + e.name, put: [{ ...e, pause: { ...e.pause, seen: token } }] }
+    }
     case 'entity': {
-      const { lat, lon, aliases, ...v } = entity.parse(args)
+      const { lat, lon, aliases, pauseReason, ...v } = entity.parse(args)
       const old = s.entities.find(n => n.id === v.id)
       if (v.id && !old) throw new LocalError('对象不存在。')
       const base = old ?? newEntity(v.name, v.kind, v.parent)
       if ((lat === null) !== (lon === null)) throw new LocalError('请同时填写经纬度。')
       const point = lat !== null && lon !== null ? { lat, lon } : null
+      const pause =
+        v.status !== '暂放'
+          ? undefined
+          : old?.status === '暂放' && old.pause
+            ? { ...old.pause, why: pauseReason ?? old.pause.why }
+            : pauseRecord(p.decision, base.id, pauseReason ?? '')
       return {
         title: '确认对象 · ' + v.name,
-        put: [{ ...base, ...v, id: base.id, aliases: tagList(aliases), point, generated: false }],
+        put: [{ ...base, ...v, id: base.id, pause, aliases: tagList(aliases), point, generated: false }],
       }
     }
     case 'saveScenario': {

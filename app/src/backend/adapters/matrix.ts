@@ -9,6 +9,7 @@ const multiply = Buffer.from(
   'base64',
 )
 export class CpuMatrix implements Matrix {
+  readonly refine = true
   private session?: Promise<ort.InferenceSession>
   async compare(a: Float32Array[], b: Float32Array[]) {
     if (a.length * b.length < 2500) return scalar.compare(a, b)

@@ -1,3 +1,4 @@
+import { ReadingBatchError } from '../src/backend/ai/reading-error.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Store } from '../src/backend/persistence/storage.ts'
@@ -6,7 +7,8 @@ import type { Provider, ModelRequest, ModelResult, ProviderStatus } from '../src
 import { buildRequest, digest, splitText, validateReadings } from '../src/backend/ai/reading.ts'
 import type { Reading } from '../src/backend/ai/reading.ts'
 import { mergeReadings } from '../src/backend/ai/linker.ts'
-import { bridges, estimate } from '../src/core/intelligence.ts'
+import { estimate } from '../src/engines/decision/estimate.ts'
+import { bridges } from '../src/core/intelligence.ts'
 import { newDoc, makeProfile, makeClaim, commute, asState, day, newEntity } from '../src/core/model.ts'
 import type { Evidence, State } from '../src/core/model.ts'
 import { analyze, claimCheck, claimNature, evidenceSlice } from '../src/core/engine.ts'
@@ -552,5 +554,86 @@ test('登录改变或缺失时停发，已在途任务重启后需用户确认�
   } finally {
     next.close()
     db.db.close()
+  }
+})
+
+test('一篇仍有结构错误时，经确认才限制输出，原文不裁减，来源与核验规则不变', async () => {
+  const { q, provider, rev, sid, close, data, db } = setup()
+  let next: IntelligenceQueue | undefined
+  try {
+    const doc = d1()
+    q.save(sid, rev(), { title: '虚构的短文', put: [doc], understand: 'on', aiMode: 'chatgpt' })
+    provider.f = async () => {
+      throw new ReadingBatchError('模型输出被截断。', 17)
+    }
+    await q.work()
+    assert.ok((await q.status(sid)).jobs[0].message.includes('精简'))
+    assert.equal(data().docs[0].ai, undefined)
+    q.close()
+    next = new IntelligenceQueue(db, provider, 60000)
+    await next.work()
+    assert.equal(provider.sent.length, 1)
+    const confirm = () => next!.act(sid, { action: 'retry', base: rev(), ids: [doc.id] })
+    provider.f = async req => {
+      assert.match(req.input, /精简/)
+      assert.match(JSON.stringify(req.schema), /"maxItems":12/)
+      const reading = blank()
+      reading.tags = Array(20).fill('虚构')
+      return { ...provider.answer(req.input), body: { readings: [reading] } }
+    }
+    confirm()
+    await next.work()
+    assert.equal((await next.status(sid)).jobs[0].state, '失败')
+    assert.equal(data().docs[0].ai, undefined)
+    provider.f = undefined
+    confirm()
+    await next.work()
+    assert.equal(provider.sent.length, 3)
+    assert.equal(provider.sent.at(-1)!.split('\n').at(-1), provider.sent[0].split('\n').at(-1))
+    assert.ok((await next.status(sid)).jobs[0].message.includes('精简'))
+    assert.ok(data().docs[0].ai?.summary.includes('精简'))
+    assert.ok(data().docs[0].claims.length > 0)
+    assert.ok(data().docs[0].claims.every(c => c.check !== '已核实'))
+  } finally {
+    next?.close()
+    close()
+  }
+})
+
+test('批次遭截断或对应不全时不自动重发，重启后只按用户确认的单篇重试', async () => {
+  for (const failure of ['截断', '漏条']) {
+    const { q, provider, rev, sid, close, data, db } = setup()
+    let next: IntelligenceQueue | undefined
+    try {
+      const docs = Array.from({ length: 4 }, (_, i) => paper('虚构整理材料' + i))
+      q.save(sid, rev(), { title: '校验', put: docs, understand: 'on', aiMode: 'chatgpt' })
+      provider.f = async req => {
+        if (failure === '截断') throw new ReadingBatchError('模型输出被截断。', 47)
+        return { ...provider.answer(req.input), body: { readings: [] } }
+      }
+      await q.work()
+      await q.work()
+      const state = await q.status(sid)
+      assert.equal(state.tokens, failure === '截断' ? 47 : 12)
+      assert.equal(provider.sent.length, 1)
+      assert.ok(state.jobs.every(j => j.state === '失败' && j.message.includes('单篇')))
+      assert.equal(data().docs.filter(x => x.ai).length, 0)
+      q.close()
+      next = new IntelligenceQueue(db, provider, 60000)
+      await next.work()
+      assert.equal(provider.sent.length, 1)
+      provider.f = undefined
+      next.act(sid, { action: 'retry', base: rev(), ids: docs.slice(0, 3).map(d => d.id) })
+      for (let i = 0; i < 3; i++) {
+        await next.work()
+        assert.equal(JSON.parse(provider.sent.at(-1)!.split('\n').at(-1)!).sources.length, 1)
+        assert.equal(data().docs.filter(d => d.ai).length, i + 1)
+      }
+      assert.equal((await next.status(sid)).jobs.filter(j => j.state === '失败').length, 1)
+      assert.equal(provider.sent.length, 4)
+    } finally {
+      next?.close()
+      close()
+    }
   }
 })

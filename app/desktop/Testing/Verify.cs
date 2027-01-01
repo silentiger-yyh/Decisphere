@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using J = System.Collections.Generic.Dictionary<string, object>;
 
 namespace Decisphere
 {
@@ -30,6 +31,7 @@ namespace Decisphere
             File.AppendAllText(Path.Combine(Program.CheckDir, "result.txt"), name + Environment.NewLine);
         }
         private Action<Window> exercise;
+        private Func<Window, Task> inspectWindow;
         private static IEnumerable<T> Elements<T>(DependencyObject parent)
             where T : DependencyObject
         {
@@ -54,6 +56,15 @@ namespace Decisphere
         }
         private async Task CheckDialog(Window win)
         {
+            if (inspectWindow != null)
+            {
+                var inspect = inspectWindow;
+                inspectWindow = null;
+                await Dispatcher.InvokeAsync(() => win.UpdateLayout(), DispatcherPriority.ApplicationIdle);
+                await inspect(win);
+                win.Close();
+                return;
+            }
             if (exercise != null)
             {
                 var run = exercise;
@@ -84,6 +95,21 @@ namespace Decisphere
             }
             throw new InvalidOperationException("实际切换三维图视角失败。");
         }
+        private async Task FollowGraph(string label, string view)
+        {
+            var picker = Elements<ComboBox>(this).Single(c => c.Items.Contains("全局对照"));
+            Elements<Button>(this)
+                .First(b => AutomationProperties.GetName(b) == label)
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            for (int n = 0; n < 150; n++)
+            {
+                await Task.Delay(35);
+                var next = Elements<ComboBox>(this).FirstOrDefault(c => c.Items.Contains("全局对照"));
+                if (next != null && picker != next && next.Text == view)
+                    return;
+            }
+            throw new InvalidOperationException("未能从节点跳到 " + view);
+        }
         private async Task WaitForDiscovery()
         {
             for (int i = 0; i < 800; i++)
@@ -111,12 +137,117 @@ namespace Decisphere
             await Snapshot("showcase");
             Application.Current.Shutdown(0);
         }
+        private static void VerifyPrivateExport()
+        {
+            // The test runner supplies a new, empty, non-repository data folder.
+            var dir = Path.Combine(Endpoint.DirectoryName, "virtual-export-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            var export = Path.Combine(dir, "sample.txt");
+            Endpoint.SavePrivateBytes(export, new byte[] { 1 });
+            Endpoint.SavePrivateBytes(export, new byte[] { 2 });
+            if (!File.ReadAllBytes(export).SequenceEqual(new byte[] { 2 }))
+                throw new Exception("虚构导出替换失败");
+            File.WriteAllText(Path.Combine(dir, ".git"), "gitdir: synthetic");
+            bool blocked = false;
+            try
+            {
+                Endpoint.SavePrivateBytes(export, new byte[] { 3 });
+            }
+            catch (NoticeException)
+            {
+                blocked = true;
+            }
+            if (!blocked || !File.ReadAllBytes(export).SequenceEqual(new byte[] { 2 }))
+                throw new Exception("文件保存未能保护工作区");
+        }
+        private async Task VerifyTrial(Window win)
+        {
+            var field = Elements<TextBox>(win).Single(t => !t.IsReadOnly);
+            var run = FieldNamed<Button>(win, "只读试算");
+            foreach (var value in new[] { "355", "385.96", "385.97", "400", "406" })
+            {
+                field.Text = value;
+                run.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var expected = value == "406"                        ? "触发硬门槛"
+                               : value == "355" || value == "385.96" ? "下界领先 · 松引台"
+                                                                     : "下界领先 · 竹笛湾";
+                var near = value == "385.96" || value == "385.97";
+                bool shown = false;
+                for (int i = 0; i < 80 && !shown; i++)
+                {
+                    await Task.Delay(50);
+                    shown = Elements<TextBlock>(win).Any(t => t.Text.Contains("未保存") &&
+                                                              t.Text.Contains(expected) &&
+                                                              (!near || t.Text.Contains("按未舍入分数排序")));
+                }
+                AssertCheck(shown, "只读试算未按假设显示比较结果");
+                await Snapshot("trial-" + value, (FrameworkElement)win.Content);
+            }
+        }
+        private async Task VerifyMeasurement(J m)
+        {
+            var before = await session.Read("overview", new { mode = "核实" });
+            var first = before.S("heroId");
+            var other = before.Rows("rows").First(r => r.S("name").Contains("栖砚庭")).S("id");
+            var key = m.S("key");
+            AssertCheck(m.S("weight") == "" && m.S("ideal") == "", "提议不应代填家庭偏好");
+            exercise = win =>
+            {
+                FieldNamed<TextBox>(win, "相对权重").Text = "11.111";
+                FieldNamed<TextBox>(win, "满分读数").Text = "0";
+                FieldNamed<TextBox>(win, "零分读数").Text = "20";
+            };
+            await Metric(m, false);
+            var basis = await session.Read("detail", new { id = first, mode = "核实" });
+            var suggested = basis.Rows("cells").Single(row => row.S("key") == key);
+            AssertCheck(suggested.N("total") == 0 && suggested.Rows("inspiration").Count() == 3 &&
+                            suggested.S("points").Contains("–"),
+                        "无实测时应只有提议来由和区间");
+            foreach (var id in new[] { first, other })
+            {
+                exercise = win =>
+                {
+                    FieldNamed<TextBox>(win, "读数（分钟）").Text = id == first ? "20" : "0";
+                    FieldNamed<TextBox>(win, "测量条件和依据").Text =
+                        "虚构回归，同一时段入口至家门的无台阶绕行增时。";
+                    Elements<CheckBox>(win).Single().IsChecked = true;
+                };
+                await Measure(key, id);
+            }
+            var after = await session.Read("overview", new { mode = "核实" });
+            AssertCheck(after.S("heroId") == other && other != first, "实测没有改变合成案例的排序");
+            await WaitForDiscovery();
+            await Navigate("board");
+            await Snapshot("after-measurements");
+            var measured = (await session.Read("detail", new { id = first, mode = "核实" }))
+                               .Rows("cells")
+                               .Single(row => row.S("key") == key);
+            AssertCheck(measured.S("points") == "0", "实测贡献有误");
+            await session.Apply("validity",
+                                new { id = measured.Rows("references").Single().S("doc"), active = false });
+            var removed = (await session.Read("detail", new { id = first, mode = "核实" }))
+                              .Rows("cells")
+                              .Single(row => row.S("key") == key);
+            AssertCheck(removed.S("points").Contains("–"), "作废实测后未回到区间");
+            File.AppendAllText(Path.Combine(Program.CheckDir, "result.txt"),
+                               "measurement-withdrawn" + Environment.NewLine);
+        }
         private async Task Verify()
         {
+            VerifyPrivateExport();
             await WaitForDiscovery();
             await Navigate("board");
             await Snapshot("board");
             var home = await session.Read("overview");
+            await BlindSpots();
+            await CoverageBreakdown(await session.Read("blindSpots"));
+            await CheckList();
+            await Verification(home.Rows("todo").First());
+            int revBeforeTrial = session.Revision;
+            inspectWindow = VerifyTrial;
+            await Verification(home.Rows("todo").First());
+            AssertCheck(session.Revision == revBeforeTrial, "只读试算改写了版本");
+            await Measure(home.Rows("todo").First().S("key"), home.Rows("todo").First().S("id"));
             await Detail(home.S("heroId"));
             await Source(home.S("support"));
             await Collect();
@@ -130,6 +261,15 @@ namespace Decisphere
             await Snapshot("library");
             await Navigate("history");
             await Snapshot("history");
+            await Remember();
+            exercise = win =>
+            {
+                Elements<TextBox>(win).Single(t => t.AcceptsReturn && !t.IsReadOnly).Text =
+                    "虚构测试，先核对争议费用，再决定是否继续比较。";
+            };
+            await Remember();
+            var remembered = await session.Read("history", new { onlyJudgments = true });
+            AssertCheck(remembered.N("total") == 1, "家庭判断未进入时间线");
             await ViewVersion(session.Revision);
             await Detail(home.S("heroId"), null, session.Revision);
             await Source(home.S("support"), session.Revision);
@@ -137,8 +277,15 @@ namespace Decisphere
             await Snapshot("insights");
             await Explore("全库发现");
             await Snapshot("discovery");
+            await Explore("假设验证");
+            await Snapshot("hypotheses");
             await Explore("三维关系");
             await Snapshot("graph");
+            await FollowGraph("地图", "地理位置");
+            await FollowGraph("返回上一视角", "认知关联");
+            await FollowGraph("时间", "时间演变");
+            await FollowGraph("返回上一视角", "认知关联");
+            await Snapshot("graph-return");
             await SelectGraphView("全局对照", "global");
             await SelectGraphView("地理位置", "geo");
             await SelectGraphView("指标空间", "axes");
@@ -160,6 +307,17 @@ namespace Decisphere
             await Snapshot("board-small");
             await Explore("三维关系");
             await Snapshot("graph-small");
+            var firstCheck = home.Rows("todo").First();
+            var paused = await session.Read("entityView", new { id = firstCheck.S("id") });
+            paused["status"] = "暂放";
+            paused["pauseReason"] = "虚构费用口径尚未核实";
+            await session.Apply("entity", paused);
+            await Entity(firstCheck.S("id"));
+            var conflicting = firstCheck.Rows("evidence").First(t => t.S("title").Contains("费用口径"));
+            await session.Apply("validity", new { id = conflicting.S("doc"), active = false });
+            var changed = await session.Read("overview");
+            AssertCheck(changed.Rows("reconsider").Any(), "解除暂放原因后缺少复看入口");
+            await ReviewPaused(changed);
             await session.Apply("create", new { city = "武汉市", title = "零预设试验" });
             ClearNavigation();
             await Navigate("board");
@@ -253,6 +411,10 @@ namespace Decisphere
                 AssertCheck(data.N("active") == 10000 && data.Obj("stats").S("pairs") == "49955010",
                             "万条资料扫描不完整");
                 AssertCheck(data.Rows("rows").First().S("type") == "时间相交", "未找到时段重叠");
+                AssertCheck(data.Rows("rows").First().Obj("study").Obj("candidate").Obj("metric").S("unit") ==
+                                "分钟",
+                            "关联未提出可测指标");
+                await Study(data.Rows("rows").First());
                 await ScopeDetails(data);
                 var a = data.Rows("rows").First().Rows("anchors").First();
                 await Source(a.S("doc"), 0, a.S("quote"), a.N("start"));
@@ -271,6 +433,7 @@ namespace Decisphere
                 var group = (await session.Read("discovery", new { kind = "高频主题" })).Rows("rows").First();
                 AssertCheck(group.N("members") >= 300, "主题段落不完整");
                 await ThreadList(group.S("topic"));
+                await VerifyMeasurement(data.Rows("rows").First().Obj("study").Obj("candidate").Obj("metric"));
             }
             Application.Current.Shutdown(0);
         }

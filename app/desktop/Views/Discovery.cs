@@ -28,8 +28,14 @@ namespace Decisphere
             var stack = V(Below(top, 12),
                           item.S("method") != "" ? Below(Text(item.S("method"), 12, Main, true), 9) : null,
                           Below(Copy(item.S("body"), 13.5, "#485879"), 15));
+            var support = item.Obj("support");
+            if (support.Count > 0)
+                stack.Children.Add(Below(Copy(support.S("status") + "   ·   " + support.S("origins") +
+                                              " 条来源链，同源引文合计一次。解释仍待核实，不计分。", 12, Main), 12));
             if (item.Obj("time").Count > 0)
                 stack.Children.Add(Below(Schedule(item.Obj("time")), 12));
+            if (item.Obj("study").Count > 0)
+                stack.Children.Add(Below(StudySummary(item), 12));
             int i = 0;
             foreach (var anchor in item.Rows("anchors"))
             {
@@ -38,7 +44,9 @@ namespace Decisphere
                 step.Height = step.Width = 24;
                 step.VerticalAlignment = VerticalAlignment.Top;
                 ((TextBlock)step.Child).TextAlignment = TextAlignment.Center;
-                string info = a.S("role") + "   ·   " + a.S("subject");
+                string info = (a.S("sourceKey") == "" ? "" : a.S("sourceKey") + "   ") + a.S("role") +
+                              "   ·   " + a.S("subject") +
+                              (a.S("alignment") == "空白差异" ? "   ·   已还原原句空白" : "");
                 var heading =
                     Col("* a", RightGap(Text(info, 13, Dark, true), 5), Text(a.S("date"), 11.5, Muted));
                 var excerpt = V(Below(heading, 6), EvidenceQuote(a));
@@ -67,7 +75,7 @@ namespace Decisphere
                 stack.Children.Add(MarginOf(H(Btn("查看组内 " + item.S("members") + " 段原文",
                                                   () => ThreadList(item.S("topic")), "main", "doc")),
                                             0, 16));
-            else if (drill)
+            else if (drill && item.Obj("study").Count == 0)
                 stack.Children.Add(
                     MarginOf(Copy("这条联系尚未计分。点击引文可检查分类、时间和原件。", 12), 0, 10));
             return stack;
@@ -160,7 +168,8 @@ namespace Decisphere
             var counts = coverage.S("chains") + " 条来源链可送读，因仅本地暂缓 " + coverage.S("withheld") +
                          " 份，跳过 " + coverage.S("copies") + " 个重复段落。" +
                          (coverage.N("short") > 0 ? coverage.S("short") + " 份含脱敏后过短的正文。" : "") +
-                         "逐份资料可查看批次。";
+                         "主动配对按段去重，排除交错抽查。整组共同引用要求同一条研判引用全部配对原文。" +
+                         "旧批次没有配对记录时仅计入已复核。可在原文中按段查看。";
             var content =
                 V(Heading("服务端本地分析"), Below(Box(header, Fade, 17, 11, Clear), 11),
                   Below(Copy(s.S("lexical") + " 组原文接点、" + s.S("objects") + " 对同一对象和 " +
@@ -211,7 +220,7 @@ namespace Decisphere
                                        : "通读第 " + item.S("map") + " 批   " + item.S("firstDate");
                     string second = item.N("cross") == 0
                                         ? "未跨批复核"
-                                        : "复核第 " + item.S("cross") + " 批   " + item.S("crossDate");
+                                        : "最近复核第 " + item.S("cross") + " 批   " + item.S("crossDate");
                     var head = Col(
                         "a * a",
                         RightGap(Badge("第 " + item.S("index") + " 段", item.N("map") > 0 ? "blue" : "grey"),
@@ -225,6 +234,23 @@ namespace Decisphere
                     stack.Children.Add(Below(excerpt, 8));
                     foreach (var term in item.Rows("facets"))
                         stack.Children.Add(Below(FacetLabel(term), 8));
+                    if (item.S("pairingNote") != "")
+                        stack.Children.Add(Below(Copy(item.S("pairingNote"), 12), 8));
+                    foreach (var match in item.Rows("matches"))
+                    {
+                        var peer = match;
+                        var label = "复核第 " + peer.S("batch") + " 批   ·   " + peer.S("reason") + "   ·   " +
+                                    peer.S("status");
+                        var target = V(Below(Copy(label, 12, peer.B("cited") ? Main : Muted), 4),
+                                       Below(Copy(peer.S("explanation"), 12), 5),
+                                       Copy("查看原文   " + peer.S("title"), 13, Main));
+                        stack.Children.Add(Below(
+                            Hit(Col("* 21", RightGap(target), AlignRight(Icon("arrow", 15, Main))),
+                                () => Source(peer.S("doc"), 0, peer.S("quote"), peer.N("start")), 12, 10, Fade),
+                            6));
+                    }
+                    if (item.N("more") > 0)
+                        stack.Children.Add(Below(Copy("另有 " + item.S("more") + " 条配对未展开。")));
                     stack.Children.Add(new Border { Height = 11 });
                 }
                 Window dialog = null;
@@ -315,9 +341,17 @@ namespace Decisphere
 
         private static string CoverageCopy(J c)
         {
+            var work = c.Obj("work");
+            var scope = work.Count == 0 ? ""
+                        : c.B("planReused")
+                            ? "本次复用已有跨批计划，没有重新比较概念。"
+                            : "三路概念比较共 " + work.S("pairs") + " 对，新算 " + work.S("computed") +
+                                  " 对，复用 " + work.S("reused") + " 对。新编码 " + work.S("encoded") +
+                                  " / " + work.S("terms") + " 个词。";
             return "已送读 " + c.S("delivered") + " / " + c.S("segments") + " 段，涵盖 " + c.S("docs") + " / " +
                    c.S("eligible") + " 份资料的全部可送段落。" + c.S("annotated") + " 段带有概念引文，" +
-                   c.S("reviewed") + " 段参与过跨批复核，" + c.S("cited") + " 份原文被研判结果引用。";
+                   c.S("reviewed") + " 段参与过跨批复核，" + c.S("cited") + " 份原文被研判结果引用。" + scope +
+                   c.S("problem");
         }
         private static TextBlock CenterPage(string text)
         {

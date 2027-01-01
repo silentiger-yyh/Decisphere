@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os'
 import { lateBridge } from './late-bridge.mjs'
 import { day } from '../src/core/model.ts'
 import { picture, word, pdfBytes, workbook } from './fixtures.mjs'
@@ -11,7 +12,7 @@ import assert from 'node:assert/strict'
 
 const root = resolve(process.env.BACKEND_EXE_DIR || '.work/stagev2/择境/程序')
 const cwd = process.argv.includes('--packaged') ? root : process.cwd()
-const data = mkdtempSync(resolve('.work/api2-'))
+const data = mkdtempSync(resolve(tmpdir(), 'api2-'))
 const token = randomBytes(32).toString('hex')
 async function api(hosted) {
   let errors = ''
@@ -92,7 +93,9 @@ try {
       (await fetch(url, { method: 'POST', headers: { ...headers, Origin: 'https://localhost' } })).status,
       403,
     )
-    assert.equal((await run('hello')).hosted, service === remote)
+    const hello = await run('hello')
+    assert.equal(hello.hosted, service === remote)
+    assert.equal(hello.supportsHypotheses, true)
     const open = await run('open')
     assert(open.current.demo)
     const ov = await run('overview')
@@ -108,6 +111,13 @@ try {
     assert(lib.rows.length)
     assert((await run('source', { id: lib.rows[0].id })).text)
     assert((await run('insights')).links.length)
+    const book = await run('hypotheses')
+    assert(book.stats.total > 0 && book.stats.tested >= book.stats.confirmed)
+    assert(book.options.includes('条件指标'))
+    if (book.rows.length) {
+      const key = book.rows[0].key
+      assert.equal((await run('hypotheses', { key })).detail.card.key, key)
+    }
     assert((await run('history')).rows.length >= 3)
   }
   assert.notEqual(local.id, remote.id)

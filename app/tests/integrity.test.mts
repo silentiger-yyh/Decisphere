@@ -236,13 +236,17 @@ test('1,200 份碎片先提出层级假设，明确建筑和门牌才建议建�
   )
   const night = proposeSubjects(s, m.patterns.find(p => p.label === '普通晚班')!)
   assert(night.guesses.every(g => g.target?.kind === '楼栋'))
-  const area = proposeSubjects(s, m.patterns.find(p => p.label === '建筑面积')!)
-  const areaHits = m.patterns.find(p => p.label === '建筑面积')!.hits
-  assert(area.first.length < 12)
+  const areas = ['建筑面积', '面积（口径待核）'].map(label => m.patterns.find(p => p.label === label)!)
+  assert(areas[0].hits.every(h => /建面|建筑面积/.test(h.doc.text)))
+  assert(areas[1].hits.every(h => !/建面|建筑面积/.test(h.doc.text)))
+  const groups = areas.map(p => proposeSubjects(s, p))
+  const areaHits = areas.flatMap(p => p.hits)
+  const guesses = groups.flatMap(g => g.guesses)
+  assert(groups.flatMap(g => g.first).length < 12)
   assert(areaHits.filter(t => t.doc.text.includes('澄湾西片')).length > 400)
-  assert(area.guesses.every((g, i) => !areaHits[i].doc.text.includes('澄湾西片') || !g.target))
+  assert(guesses.every((g, i) => !areaHits[i].doc.text.includes('澄湾西片') || !g.target))
   assert.deepEqual(
-    [...new Set(area.guesses.filter(g => g.target).map(g => g.target?.name))].sort(),
+    [...new Set(guesses.filter(g => g.target).map(g => g.target?.name))].sort(),
     ['汀石里 2 栋 1102', '栖砚庭 1 栋 802'].sort(),
   )
 })

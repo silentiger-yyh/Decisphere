@@ -1,13 +1,15 @@
 import { frequencies, ambiguousCount } from './frequency.ts'
-import { qualifiedName, indirect, hypothetical, dateInText, period } from '../../core/meaning.ts'
+import { seriesMember, statementAt } from '../../core/statement.ts'
+import { qualifiedName, period } from '../../core/meaning.ts'
 import { fieldFor, measurements, normUnit } from '../../core/extract.ts'
 import { makeClaim, exactKeys } from '../../core/model.ts'
 import { median } from '../../core/mining.ts'
+import { timeKeys } from '../../core/housing.ts'
 import type { Metric, Entity, Claim } from '../../core/model.ts'
 
 const uncertain =
   /听说|传闻|估计|有望|预计|计划|明年|如果|开通后|可能|未来|不是|之前|曾经|待定|大约|不到|临时|号称|宣传/
-const multi = /((?:\d+(?:\.\d+)?[、,，/]\s*){2,12}\d+(?:\.\d+)?)\s*(分钟|秒|分贝|小时|米|天|次|元|℃|%)/g
+const multi = /((?:\d+(?:\.\d+)?\s*[、,，/]\s*){2,12}\d+(?:\.\d+)?)\s*(分钟|秒|分贝|小时|米|天|次|元|℃|%)/g
 const duration = (u: string) => ['分钟', '小时', '秒'].includes(u)
 
 function route(t: string, unit: string) {
@@ -49,6 +51,11 @@ function repeated(sentence: string, ms: Metric[], target: Entity, source: string
     const prefix = sentence.slice(0, x.index)
     const values = x[1].split(/[、,，/]\s*/).map(Number)
     if (values.some(v => v > 1e8) || uncertain.test(prefix) || sentence.length > 960) continue
+    if (
+      /(?:依次|分别|各自)/.test(prefix) &&
+      !/(?:[一二三四五六七八九十\d]+次|重复测|连续测|抽测)/.test(prefix + ' ' + source)
+    )
+      continue
     const unit = normUnit(x[2])
     const tail = prefix.replace(
       /(?:均为|三次|实测|分别为?|依次为?|测量|记录|测得|各为|结果|是|为|共|[,，:：\s])+$/g,
@@ -129,12 +136,21 @@ function conceptLabel(t: string, unit: string, subject: Entity) {
 
 export function observe(text: string, target: Entity, metrics: Metric[], source = '') {
   const output: Claim[] = []
-  let stamp: string | null = ''
-  let inherited: Claim['nature']
+  let sentence = '',
+    cursor = 0,
+    start = 0
+  const offsets = new Map<string, number>()
   const add = (c: Claim) => {
-    if (stamp === null) return
-    if (stamp) c.observedOn = stamp
-    if (inherited) c.nature = inherited
+    const token = JSON.stringify([c.quote, c.key, c.value])
+    const pos = sentence.indexOf(c.quote, offsets.get(token) ?? 0)
+    if (pos < 0) return
+    offsets.set(token, pos + c.quote.length)
+    if (!c.samples && !c.frequency && seriesMember(text, c.quote, c.value, start + pos)) return
+    const scope = statementAt(text, c.quote, c.value, start + pos)
+    if (!scope || scope.observed === null || scope.negative) return
+    if (scope.observed) c.observedOn = scope.observed
+    if (scope.report) c.nature = '传闻'
+    else if (scope.forecast) c.nature = '推断'
     if (
       !c.quote ||
       c.quote.length > 1000 ||
@@ -158,15 +174,12 @@ export function observe(text: string, target: Entity, metrics: Metric[], source 
     )
       output.push(c)
   }
-  for (const sentence of text.split(/[。\n;；！？!?]/)) {
+  for (const part of text.split(/[。\n;；！？!?]/)) {
+    sentence = part
+    start = cursor
+    cursor += part.length + 1
+    offsets.clear()
     if (sentence.length > 12000 || !/[0-9一二三四五六七八九]/.test(sentence)) continue
-    stamp = dateInText(sentence)
-    inherited = indirect.test(sentence)
-      ? '传闻'
-      : hypothetical.test(sentence) ||
-          /去年|前年|早前|曾经|之前|原来|上一版|历史价格|起售|不少于|不超过/.test(sentence)
-        ? '推断'
-        : undefined
     const { claims, remainder } = frequencies(sentence, target.id, metrics)
     claims.forEach(add)
     const series = repeated(remainder, metrics, target, source)
@@ -178,7 +191,7 @@ export function observe(text: string, target: Entity, metrics: Metric[], source 
         uncertain.test(c.quote) ||
         !sentence.includes(c.quote) ||
         !c.unit ||
-        c.unit === '年' ||
+        (c.unit === '年' && !timeKeys.includes(c.key)) ||
         c.unit === '月'
       )
         continue

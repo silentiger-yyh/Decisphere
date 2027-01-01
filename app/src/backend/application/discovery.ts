@@ -1,16 +1,35 @@
 import { complementMatches } from '../../engines/cognition/discovery/complements.ts'
+import { comparePerspectives } from '../../engines/cognition/discovery/perspectives.ts'
 import type { StoredBatch } from '../../engines/cognition/discovery/reading.ts'
 import { nearest } from '../../engines/memory/neighbors.ts'
 import { explore } from '../../engines/cognition/discovery/atlas.ts'
 import type { Exploration, Atlas } from '../../engines/cognition/discovery/atlas.ts'
-import type { Matrix, NeighborCache } from '../../engines/memory/neighbors.ts'
+import type { CrossMemo, CrossNeighbors } from '../../engines/memory/rectangular.ts'
+import type { Matrix, NeighborCache, Neighbors, Comparison } from '../../engines/memory/neighbors.ts'
 import type { MemoryEngine } from '../../engines/memory/index.ts'
 import type { Snapshot } from './project.ts'
 
+type SemanticMemo = {
+  model: string
+  points: Map<string, Float32Array>
+  terms: Neighbors
+  roles?: CrossNeighbors
+  joint?: Neighbors
+}
+export type Work = {
+  terms: number
+  encoded: number
+  pairs: number
+  computed: number
+  roles: number
+  joint: number
+  reused: number
+}
 type Revision = { state: Exploration; atlas?: Atlas; task?: Promise<void> }
 export class DiscoveryIndex {
   private matrix: Matrix
   private cache: NeighborCache
+  private concepts = new Map<string, SemanticMemo>()
   private entries = new Map<string, Revision>()
   private tasks = new Set<Promise<void>>()
   private closed = false
@@ -70,12 +89,61 @@ export class DiscoveryIndex {
     descriptions: string[],
     current: () => boolean,
     records: StoredBatch[],
+    space = '',
   ) {
-    if (descriptions.length < 2) return
-    const points = await memory.conceptVectors(descriptions, current)
-    const rows = await nearest(points, this.matrix, undefined, () => {}, current, 8)
-    const complements = await complementMatches(records, points, this.matrix, current)
-    return { ...rows, complements }
+    if (this.closed || !current()) throw Error('本轮已停止')
+    if (descriptions.length < 2) {
+      this.concepts.delete(space)
+      return
+    }
+    const model = space ? memory.status(space).model : ''
+    const hit = this.concepts.get(space)
+    const last = hit?.model === model ? hit : undefined
+    const terms = [...new Set(descriptions)]
+    const missing = terms.filter(text => !last?.points.has(text))
+    const fresh = missing.length
+      ? await memory.conceptVectors(missing, current)
+      : new Map<string, Float32Array>()
+    const points = new Map<string, Float32Array>()
+    for (const text of terms) {
+      const vector = last?.points.get(text) ?? fresh.get(text)
+      if (!vector) throw Error('概念向量缺失')
+      points.set(text, vector)
+    }
+    const rows = await nearest(points, this.matrix, last?.terms, () => {}, current, 8)
+    const roles: CrossMemo = { previous: last?.roles }
+    const jointMemo: { previous?: Neighbors; result?: Comparison } = { previous: last?.joint }
+    const complements = await complementMatches(records, points, this.matrix, current, roles)
+    const joint = await comparePerspectives(records, points, this.matrix, current, jointMemo)
+    if (this.closed || !current()) throw Error('本轮已停止')
+    const pairs = rows.pairs + (roles.result?.pairs ?? 0) + joint.pairs
+    const computed = rows.computed + (roles.result?.computed ?? 0) + (jointMemo.result?.computed ?? 0)
+    const work: Work = {
+      terms: terms.length,
+      encoded: missing.length,
+      pairs,
+      computed,
+      roles: roles.result?.computed ?? 0,
+      joint: jointMemo.result?.computed ?? 0,
+      reused: pairs - computed,
+    }
+    // Only the current vocabulary stays in process. No user text or vectors in a shared disk cache.
+    // Capacity limits affect reuse only. All requested terms are always compared.
+    if (space) {
+      this.concepts.delete(space)
+      const bytes = [...points.values()].reduce((n, v) => n + v.byteLength, 0)
+      if (bytes <= 48 * 1024 * 1024 && terms.length <= 30000 && joint.views <= 30000) {
+        this.concepts.set(space, {
+          model,
+          points,
+          terms: rows,
+          roles: roles.result,
+          joint: jointMemo.result,
+        })
+        if (this.concepts.size > 2) this.concepts.delete(this.concepts.keys().next().value!)
+      }
+    }
+    return { ...rows, complements, joint, work }
   }
   status(space: string): Exploration {
     return (
@@ -91,11 +159,13 @@ export class DiscoveryIndex {
     if (this.entries.get(space) === entry) return entry?.atlas
   }
   forget(space: string) {
+    this.concepts.delete(space)
     this.entries.delete(space)
   }
   async close() {
     this.closed = true
     this.entries.clear()
+    this.concepts.clear()
     await Promise.allSettled(this.tasks)
     await this.matrix.close?.()
   }

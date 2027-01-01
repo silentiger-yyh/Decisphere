@@ -1,3 +1,4 @@
+import { ReadingBatchError } from './reading-error.ts'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import { LocalError, Store } from '../persistence/storage.ts'
@@ -13,7 +14,15 @@ import type { Provider } from './codex.ts'
 import type { Connections } from './connections.ts'
 import { isConnection } from '../../core/connections.ts'
 
-type Job = JobInfo & { space: string; digest: string; mode: string; token: string; payload: string }
+type Job = JobInfo & {
+  separate?: number
+  brief?: number
+  space: string
+  digest: string
+  mode: string
+  token: string
+  payload: string
+}
 const consent = z.union([z.enum(['api', 'chatgpt']), z.string().refine(isConnection)])
 const control = z.object({
   action: z.enum(['enable', 'disable', 'run', 'retry', 'pause', 'cancel', 'release', 'once']),
@@ -60,16 +69,19 @@ export class IntelligenceQueue {
   private get db() {
     return this.store.db
   }
-  constructor(store: Store, provider: Provider | Connections, delay = 850) {
+  constructor(store: Store, provider: Provider | Connections, delay = 850, resume = true) {
     this.store = store
     this.provider = provider
     this.delay = delay
     this.db.exec(
       'CREATE TABLE IF NOT EXISTS ai_settings(space TEXT PRIMARY KEY REFERENCES spaces(id) ON DELETE CASCADE,mode TEXT, requests INTEGER DEFAULT 0,tokens INTEGER DEFAULT 0);' +
         'CREATE TABLE IF NOT EXISTS ai_jobs(space TEXT REFERENCES spaces(id) ON DELETE CASCADE,doc TEXT,digest TEXT,token TEXT,mode TEXT,state TEXT,total INTEGER,completed INTEGER,updated INTEGER,started INTEGER,message TEXT,payload TEXT,PRIMARY KEY(space,doc));' +
+        'CREATE TABLE IF NOT EXISTS ai_separate(space TEXT,doc TEXT,mode TEXT,PRIMARY KEY(space,doc),FOREIGN KEY(space,doc) REFERENCES ai_jobs(space,doc) ON DELETE CASCADE);' +
+        'CREATE TABLE IF NOT EXISTS ai_brief(space TEXT,doc TEXT,mode TEXT,part INTEGER,PRIMARY KEY(space,doc),FOREIGN KEY(space,doc) REFERENCES ai_jobs(space,doc) ON DELETE CASCADE);' +
         'CREATE INDEX IF NOT EXISTS ai_jobs_state ON ai_jobs(state,updated);' +
         'CREATE TABLE IF NOT EXISTS ai_revs(space TEXT REFERENCES spaces(id) ON DELETE CASCADE,rev INTEGER,PRIMARY KEY(space,rev));',
     )
+    if (!resume) return
     // Interrupted calls can already have consumed quota. Never automatically resend those on boot.
     this.db
       .prepare(
@@ -345,7 +357,11 @@ export class IntelligenceQueue {
       const mode = String(first.mode)
       const list = this.db
         .prepare(
-          "SELECT * FROM ai_jobs WHERE state='排队' AND space=? AND mode=?" + byDate + ' LIMIT ' + MAX_DOCS,
+          'SELECT j.*,EXISTS(SELECT 1 FROM ai_separate x WHERE x.space=j.space AND x.doc=j.doc AND x.mode=j.mode) AS separate,' +
+            "EXISTS(SELECT 1 FROM ai_brief b WHERE b.space=j.space AND b.doc=j.doc AND b.mode=j.mode AND b.part=j.completed) AS brief FROM ai_jobs AS j WHERE state='排队' AND space=? AND mode=?" +
+            byDate +
+            ' LIMIT ' +
+            MAX_DOCS,
         )
         .all(sid, mode) as Job[]
       const s = asState(this.store.items(sid))
@@ -359,6 +375,7 @@ export class IntelligenceQueue {
           this.db.prepare('DELETE FROM ai_jobs WHERE space=? AND doc=?').run(sid, j.doc)
           continue
         }
+        if (jobs.length && (j.separate || jobs[0].separate || j.brief || jobs[0].brief)) break
         if (length + text.length > MAX_TEXT) break
         jobs.push(j)
         pieces.push({ doc, part: j.completed, text })
@@ -390,7 +407,8 @@ export class IntelligenceQueue {
         if (this.settings(sid).mode === mode && p.ready) this.enable(sid, '')
         return
       }
-      const req = buildRequest(s, pieces)
+      const brief = !!jobs[0].brief
+      const req = buildRequest(s, pieces, brief)
       this.db
         .prepare(
           "INSERT INTO ai_settings(space,mode,requests) VALUES(?,'',1) ON CONFLICT(space) DO UPDATE SET requests=requests+1",
@@ -401,7 +419,7 @@ export class IntelligenceQueue {
       this.db
         .prepare('UPDATE ai_settings SET tokens=tokens+? WHERE space=?')
         .run(response.usage.input + response.usage.output, sid)
-      const readings = validateReadings(response.body, pieces)
+      const readings = validateReadings(response.body, pieces, brief)
       if (!jobs.some(j => this.live(j))) return
       this.store.transaction(() => {
         let state = asState(this.store.items(sid))
@@ -416,7 +434,8 @@ export class IntelligenceQueue {
             continue
           }
           const prior = JSON.parse(j.payload) as Reading[]
-          prior.push(readings[i].reading)
+          const item = readings[i].reading
+          prior.push(brief ? { ...item, summary: '精简重读，可能未覆盖全部线索。' + item.summary } : item)
           if (prior.length < j.total) {
             this.db
               .prepare(
@@ -440,7 +459,8 @@ export class IntelligenceQueue {
           this.finish(
             j,
             '完成',
-            n +
+            (brief ? '精简重读 · ' : '') +
+              n +
               ' 条读数 · ' +
               result.doc.edges.filter(e => e.ai).length +
               ' 条关系 · ' +
@@ -464,7 +484,29 @@ export class IntelligenceQueue {
           /^(模型|本机 Codex|未能取得|当前 Codex|Codex 登录|无法将模型|原文已|原文状态)/.test(e.message)
             ? e.message.slice(0, 180)
             : '本批未能安全写入，原文还在。请重试或拆分资料。'
-        for (const j of jobs) this.finish(j, '失败', message)
+        const separate = e instanceof ReadingBatchError && jobs.length > 1
+        const brief = e instanceof ReadingBatchError && jobs.length === 1
+        const hint = separate
+          ? ' 本批未写入。确认继续后按单篇重试，会增加请求次数。'
+          : brief
+            ? jobs[0].brief
+              ? ' 精简重读也未通过，请拆分原文或调整模型。'
+              : ' 确认继续后精简重读本段，原文不变，可能遗漏次要线索。'
+            : ''
+        if (e instanceof ReadingBatchError && e.usedTokens)
+          this.db.prepare('UPDATE ai_settings SET tokens=tokens+? WHERE space=?').run(e.usedTokens, sid)
+        for (const j of jobs) {
+          if (!this.live(j)) continue
+          if (separate)
+            this.db
+              .prepare('INSERT OR REPLACE INTO ai_separate(space,doc,mode) VALUES(?,?,?)')
+              .run(sid, j.doc, j.mode)
+          if (brief)
+            this.db
+              .prepare('INSERT OR REPLACE INTO ai_brief(space,doc,mode,part) VALUES(?,?,?,?)')
+              .run(sid, j.doc, j.mode, j.completed)
+          this.finish(j, '失败', message + hint)
+        }
         this.db
           .prepare(
             "UPDATE ai_jobs SET state='已暂停',updated=?,message='上一批失败，已暂停后续请求，避免继续消耗用量。' WHERE state='排队' AND space=?",

@@ -160,7 +160,14 @@ try {
   assert.equal(calls, 240)
   assert.equal(r.coverage.docs, 9996)
   assert.equal(r.coverage.first, 239)
-  assert.equal(r.coverage.annotated, 9998)
+  // All segments must be read. The mock intentionally returns the first
+  // 22 characters. Three windows of the repeated log have no unique offset
+  // for that fragment. Counting them as grounded annotations would lie.
+  const ambiguous = [...map].filter(text => text.indexOf(text.slice(0, 22), 1) !== -1)
+  assert.equal(ambiguous.length, 3)
+  assert.ok(ambiguous.every(text => docs[expected.tail.at(-1)].text.includes(text)))
+  assert.equal(r.coverage.delivered, 9998)
+  assert.equal(r.coverage.annotated, 9998 - ambiguous.length)
   assert.equal(r.coverage.cited, 0)
   assert.equal(r.coverage.phase, '交叉复核')
   qa.map = r.coverage

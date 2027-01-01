@@ -36,7 +36,7 @@ namespace Decisphere
 
         internal Shell()
         {
-            Title = Program.Showcase ? "择境 2.1 · 万条案例 · 独立体验" : "择境 · Decisphere 2.1";
+            Title = Program.Showcase ? "择境 2.2 · 万条案例 · 独立体验" : "择境 · Decisphere 2.2";
             FontFamily = new FontFamily("Microsoft YaHei UI");
             FontSize = 14;
             Background = Ink(Paper);

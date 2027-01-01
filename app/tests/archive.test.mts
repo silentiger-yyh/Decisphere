@@ -15,7 +15,8 @@ import {
   excerpt,
 } from '../src/core/archive.ts'
 import { edition, editions, savedSearches } from '../src/backend/persistence/editions.ts'
-import { aiIdeas, estimate, graphEvidence } from '../src/core/intelligence.ts'
+import { estimate } from '../src/engines/decision/estimate.ts'
+import { aiIdeas, graphEvidence } from '../src/core/intelligence.ts'
 import { reviewQueue } from '../src/core/review.ts'
 import { relationScene } from '../src/core/geometry.ts'
 import { Store } from '../src/backend/persistence/storage.ts'

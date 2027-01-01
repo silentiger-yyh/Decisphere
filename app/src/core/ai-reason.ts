@@ -23,11 +23,13 @@ export function tradeOff(a: Analysis) {
   const explain = (x: (typeof diffs)[number]) => {
     const metric = x.c.metric
     const desc = metric.label + (x.change > 0 ? '多' : '少') + fmt(Math.abs(x.change), 3) + metric.unit
+    if (!x.c.weight && metric.limit !== null) return desc + '（只核门槛，不计分）'
     return desc + '（' + (x.delta > 0 ? '+' : '−') + fmt(Math.abs(x.delta)) + ' 分）'
   }
   const primary = plus || minus
   const second = plus && minus ? minus : diffs.find(t => t !== primary && Math.abs(t.delta) > 0.000001)
-  const detail = [primary, second].flatMap(d => (d ? [explain(d)] : []))
+  const gate = diffs.find(t => t.c.metric.limit !== null && !t.c.weight && t.c.gate !== t.other.gate)
+  const detail = [primary, second, gate].flatMap(d => (d ? [explain(d)] : []))
   const text = detail.length
     ? '相比' + right.entity.name + '，' + left.entity.name + '的' + detail.join('，') + '。'
     : ''

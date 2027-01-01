@@ -17,12 +17,12 @@ namespace Decisphere
         }
         private async Task<FrameworkElement> Mind()
         {
-            var d = exploreTab == "三维关系" || exploreTab == "全库发现"
+            var d = exploreTab == "三维关系" || exploreTab == "全库发现" || exploreTab == "假设验证"
                         ? new J()
                         : await session.Read("insights", new { offset = pageOffset, tab = exploreTab,
                                                                q = objectQuery, type = relationType });
             var tabs = H();
-            foreach (var key in new[] { "总览", "全库发现", "三维关系", "指标", "对象" })
+            foreach (var key in new[] { "总览", "全库发现", "假设验证", "三维关系", "指标", "对象" })
             {
                 var k = key;
                 tabs.Children.Add(
@@ -34,6 +34,8 @@ namespace Decisphere
                 page = await Graph();
             else if (exploreTab == "全库发现")
                 page = await Discover();
+            else if (exploreTab == "假设验证")
+                page = await Hypotheses();
             else if (exploreTab == "指标")
                 page = Indicators(d);
             else if (exploreTab == "对象")
@@ -83,7 +85,7 @@ namespace Decisphere
             var page = Pager(d, JumpMind);
             if (page != null)
                 links.Children.Add(page);
-            var ideas = V(Heading("可比较的新指标", Btn("全部", () => Explore("指标"), "link", "right")));
+            var ideas = V(Heading("待审查的新指标", Btn("全部", () => Explore("指标"), "link", "right")));
             var list = d.Rows("ideas");
             foreach (var row in list)
             {
@@ -103,7 +105,10 @@ namespace Decisphere
                       Below(Copy(d.S("reach"), 13, Dark)), Copy(status.S("message")),
                       MarginOf(H(Btn("查看全库分析范围", () => Explore("全库发现"), "link", "go")), 0, 9)),
                     Pale, 17, 12, Clear);
-            var side = V(Below(Box(ideas), 15), Below(explanation, 15));
+            var inquiry = Hit(V(Below(Text("假设验证", 15, Main, true), 6),
+                               Copy("从未引用的资料找反例，查看新指标能否在另一组对象上复现。", 13, Dark)),
+                               () => Explore("假设验证"), 17, 15, Pale);
+            var side = V(Below(Box(inquiry, Pale, 0, 12, Clear), 15), Below(Box(ideas), 15), Below(explanation, 15));
             if (d.Rows("gaps").Any())
             {
                 side.Children.Add(Box(
@@ -129,7 +134,8 @@ namespace Decisphere
             var body =
                 V(Below(H(RightGap(Badge(link.S("type"), "jade")), Text(link.S("names"), 12, Muted))),
                   Below(Text(link.S("title"), 19, Dark, true, true)), Below(Copy(link.S("body"), 14, Dark), 16),
-                  Below(Note(link.S("action")), 18), Heading("回到原始证据"));
+                  Below(Note(link.S("action")), 18),
+                  link.Obj("study").Count > 0 ? Below(StudySummary(link)) : null, Heading("回到原始证据"));
             foreach (var r in link.Rows("anchors"))
                 body.Children.Add(Reference(r));
             Inspect("关联研判", body, 703, 758);

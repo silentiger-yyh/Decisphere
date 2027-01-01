@@ -3,6 +3,7 @@ import { segments } from '../../memory/index.ts'
 import type { State, Evidence } from '../../../core/model.ts'
 import type { Corpus } from './corpus.ts'
 import type { Atlas } from './atlas.ts'
+import type { ReviewRoute } from './recombine.ts'
 import type { Trail } from './trails.ts'
 import type { Synthesis, Facet, PlannedExcerpts } from '../synthesis.ts'
 import type { Finding } from '../relations.ts'
@@ -14,6 +15,9 @@ export type StoredBatch = {
   phase: Batch['phase']
   keys: string[]
   facets: Facet[]
+  // Optional on historical pages. Store excerpt IDs and the original routing
+  // decision only. A later retrieval plan cannot reconstruct this provenance.
+  routes?: ReviewRoute[]
   result: Synthesis
   usage: number
   date: string
@@ -21,7 +25,7 @@ export type StoredBatch = {
 export const digest = (...values: unknown[]) =>
   createHash('sha256').update(JSON.stringify(values)).digest('hex')
 export function basis(s: State, mode: string) {
-  return digest('cross-read.3', mode, s.profile.city, s.profile.goals.slice(0, 500))
+  return digest('cross-read.4', mode, s.profile.city, s.profile.goals.slice(0, 500))
 }
 export type Roster = ReturnType<typeof roster>
 export function roster(corpus: Corpus, mask: (text: string) => string) {
@@ -134,6 +138,10 @@ export function usable(history: StoredBatch[], list: Roster) {
   return valid.filter(b => b.phase === '通读' || b.keys.every(k => read.has(k)))
 }
 export const limits = { perCall: 42, chars: 9800 }
+export const canGroup = (items: Unit[]) =>
+  items.length <= limits.perCall &&
+  items.reduce((n, u) => n + u.text.length, 0) <= limits.chars &&
+  new Set(items.map(u => u.chain)).size === items.length
 type Package = { items: Unit[]; chains: Set<string>; chars: number }
 // Groups (rare paths or pairs) stay together. Every unit gets a turn, including
 // isolated ones. A single long document may need a repeated comparison partner.
@@ -145,12 +153,7 @@ export function pack(phase: Batch['phase'], groups: Unit[][], list: Roster) {
   for (const group of groups) {
     if (!group.length) continue
     const chars = group.reduce((n, t) => n + t.text.length, 0)
-    if (
-      group.length > limits.perCall ||
-      chars > limits.chars ||
-      new Set(group.map(u => u.chain)).size !== group.length
-    )
-      throw Error('证据组合超出单批限制')
+    if (!canGroup(group)) throw Error('证据组合超出单批限制')
     let pos = Math.max(first, ...group.map(u => openAfter.get(u.chain) ?? 0))
     while (pos < pages.length) {
       const p = pages[pos]
@@ -180,7 +183,14 @@ export function pack(phase: Batch['phase'], groups: Unit[][], list: Roster) {
   const firstUnit = list.units.values().next().value!
   const secondUnit = [...list.units.values()].find(u => u.chain !== firstUnit.chain)!
   return pages.map(({ items }) => {
-    if (items.length === 1) items.push(items[0].chain === firstUnit.chain ? secondUnit : firstUnit)
+    if (items.length === 1) {
+      const first = items[0].chain === firstUnit.chain ? secondUnit : firstUnit
+      const partner = canGroup([items[0], first])
+        ? first
+        : [...list.units.values()].find(u => canGroup([items[0], u]))
+      if (!partner) throw Error('单批限制不足以放入两个独立来源的摘录')
+      items.push(partner)
+    }
     return { phase, items }
   })
 }
@@ -213,7 +223,7 @@ export function planFirst(
     // Reuse a few already-read companions, without charging their coverage twice.
     const available = group.filter(u => !taken.has(u.id) || previous.has(u.id))
     if (!keepOne && available.length < 2) return
-    if (new Set(available.map(u => u.chain)).size !== available.length) return
+    if (!canGroup(available)) return
     for (const u of available) taken.add(u.id)
     groups.push(available)
   }
@@ -287,9 +297,10 @@ export function summarize(history: StoredBatch[], list: Roster) {
     if (record.phase === '通读') for (const key of record.keys) read.add(key)
     for (const f of record.facets) annotated.add(f.source)
     results.rejected += record.result.rejected
+    if (record.result.reviews?.length) (results.reviews ??= []).push(...record.result.reviews)
     for (const l of record.result.links) {
       l.anchors.forEach(a => cited.add(a.doc))
-      const key = digest(l.title, l.anchors.map(a => a.doc).sort())
+      const key = digest(l.title, [...new Set(l.anchors.map(a => a.doc))].sort())
       if (keys.has(key)) continue
       keys.add(key)
       results.links.push(l)

@@ -1,3 +1,4 @@
+import { localCounterexamples } from './counterexamples.ts'
 import { repeatedConcerns } from './concerns.ts'
 import { alerts } from './alerts.ts'
 import { consequences } from './consequences.ts'
@@ -9,7 +10,9 @@ import type { Anchor, Candidate } from './indicators.ts'
 import type { Theme } from './themes.ts'
 
 export interface Finding {
+  support?: import('./support.ts').Support
   type:
+    | '局部反例'
     | '反复关切'
     | '到期提醒'
     | '值得重看'
@@ -35,6 +38,8 @@ export interface Finding {
   action: string
   anchors: Anchor[]
   subjects: string[]
+  // A candidate to investigate, distinct from a subject explicitly attached to a source.
+  possibleSubjects?: string[]
   priority: number
   method?: string
   key?: string
@@ -216,6 +221,7 @@ export function relations(s: State, a: Analysis, indicators: Candidate[], cluste
   const byId = new Map(docs.map(d => [d.id, d]))
   const findings = [
     ...consequences(a),
+    ...localCounterexamples(a, indicators),
     ...alerts(a),
     ...repeatedConcerns(a, docs),
     ...timeChecks(s, a, docs),

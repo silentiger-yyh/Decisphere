@@ -23,8 +23,13 @@ namespace Decisphere
                             hasScore ? "bars" : "mind");
             var score =
                 H(RightGap(Num(d.S("heroScore"), 44, Main), 8), MarginOf(Text("/ 100", 15, Muted), 0, 16));
+            var sensitivity = d.Obj("sensitivity");
+            var note = sensitivity.S("text");
+            if (String.IsNullOrEmpty(note))
+                note = d.S("scoreNote");
             var info = V(Below(label, 15), Below(name, hasScore ? 0 : 15), hasScore ? Below(score, 12) : null,
-                         Below(Copy(d.S("explanation"), 13.5, "#4F5E7B"), 17), H(visit));
+                         Below(Copy(d.S("explanation"), 13.5, "#4F5E7B"), 12),
+                         String.IsNullOrEmpty(note) ? null : Below(Copy(note, 12.5, Muted), 14), H(visit));
             info.VerticalAlignment = VerticalAlignment.Center;
             var chart = d.Obj("chart");
             var hasChart = hasScore && (chart.B("radar") || chart.Rows("mini").Any());
@@ -40,12 +45,16 @@ namespace Decisphere
             string layout = "41 1.50* * 91 1.16* 18";
             if (header)
                 return Col(layout, Text("排名", 12, Muted), Text("候选对象", 12, Muted),
-                           Text("总成本", 12, Muted), Text("核对状态", 12, Muted), Text("匹配分", 12, Muted));
+                           Text(r.S("valueLabel") == "" ? "总成本" : r.S("valueLabel"), 12, Muted),
+                           Text("核对状态", 12, Muted),
+                           Text(r.S("scoreLabel") == "" ? "匹配分" : r.S("scoreLabel"), 12, Muted));
             var score = V(Below(Num(r.S("score"), 16, r.S("color") == "rust" ? Muted : Dark), 5),
                           ScaleBar(r.D("lo"), r.D("hi"), r.S("color") == "rust" ? "#ADB6CC" : ChartBlue));
             var badge = Badge(r.S("verdict"), r.S("color") == "jade" ? "good" : r.S("color"));
+            var value = r.S("comparisonValue");
             var row = Col(layout, Num(r.S("rank"), 13, r.S("rank") == "01" ? Main : Muted),
-                          RightGap(Text(r.S("name"), 14, Dark, true), 7), Text(r.S("amount"), 13.5, Dark),
+                          RightGap(Text(r.S("name"), 14, Dark, true), 7),
+                          Text(value == "" ? r.S("amount") : value, 13.5, Dark),
                           badge, RightGap(score, 15), Icon("right", 14, Light));
             var hit = Hit(row, () => Detail(r.S("id")), 0, 11);
             hit.ToolTip = r.S("coverage") + "   ·   " + r.S("hint");
@@ -53,25 +62,26 @@ namespace Decisphere
         }
         private FrameworkElement NextActions(J d)
         {
-            var stack = V(Heading("优先核实", Btn("全部", () => Review(), "link", "right")));
+            var stack = V(Heading("优先核实", Btn("全部", () => CheckList(), "link", "right")));
             int index = 0;
             foreach (var todo in d.Rows("todo"))
             {
                 var item = todo;
-                bool alert = item.S("tag") == "冲突";
-                var icon = Box(Icon(alert                     ? "alert"
-                                    : item.S("tag") == "门槛" ? "target"
-                                                              : "doc",
+                bool alert = item.S("flag") == "冲突";
+                var icon = Box(Icon(alert                            ? "alert"
+                                    : item.S("tag").Contains("门槛") ? "target"
+                                                                     : "doc",
                                     17, alert ? Rust : Gold),
                                alert ? "#FEEDEB" : "#FFF5E7", 8, 9, Clear);
                 icon.VerticalAlignment = VerticalAlignment.Top;
                 var title = Text(item.S("title"), 13.5, Dark, true);
-                title.ToolTip = item.S("title");
-                var info = V(Below(title, 5), Copy(item.S("text"), 12.5));
+                title.ToolTip = item.S("title") + "   ·   " + item.S("tag");
+                var info = V(Below(title, 5), Copy(item.S("tag") + "   " + item.S("text"), 12.5));
+                if (item.S("why") != "" && d.Rows("todo").Count() == 1)
+                    info.Children.Add(MarginOf(Copy(item.S("why"), 13, Dark), 0, 8));
                 if (index++ > 0)
                     stack.Children.Add(MarginOf(Rule(), 0, 4, 0, 4));
-                stack.Children.Add(
-                    Hit(Col("46 *", RightGap(icon, 12), info), () => Detail(item.S("id")), 0, 10));
+                stack.Children.Add(Hit(Col("46 *", RightGap(icon, 12), info), () => Verification(item), 0, 10));
             }
             if (index == 0)
                 stack.Children.Add(Copy(d.S("action")));
@@ -103,7 +113,7 @@ namespace Decisphere
             var viz = new Viewbox { Child = canvas, MaxHeight = 100, Stretch = Stretch.Uniform,
                                     ToolTip = map.S("note") };
             var counts =
-                Col("* * *", CountLabel(d.S("active"), "有效资料"), CountLabel(d.S("chains"), "独立来源链"),
+                Col("* * *", CountLabel(d.S("active"), "有效资料"), CountLabel(d.S("chains"), "来源链"),
                     CountLabel(map.B("ready") ? map.S("linked") : "…", "有关联资料"));
             var shell =
                 V(Heading("全库发现", Square("arrow", "查看发现路径", () => Explore("全库发现"), Main, 18)),
@@ -112,7 +122,9 @@ namespace Decisphere
                   Rule(),
                   MarginOf(Hit(Col("* a", Text("查看关联路径", 13, Main, true), Icon("go", 17, Main)),
                                () => Explore("全库发现"), 0, 7),
-                           0, 9));
+                           0, 9),
+                  Hit(Col("* a", Text("检查认知盲区", 13, Main, true), Icon("go", 17, Main)),
+                      () => BlindSpots(), 0, 7));
             return Box(shell, White, 21, 16);
         }
         private static StackPanel CountLabel(string value, string label)
@@ -138,7 +150,7 @@ namespace Decisphere
                                                : "优先显示正式结果，依据不足时显示初判";
                 switcher.Children.Add(btn);
             }
-            var table = V(Heading("候选比较", switcher, d.S("summary")), Below(TableRow(null, true), 12));
+            var table = V(Heading("候选比较", switcher, d.S("summary")), Below(TableRow(d, true), 12));
             foreach (var row in d.Rows("rows"))
             {
                 table.Children.Add(Rule());
@@ -172,6 +184,13 @@ namespace Decisphere
             var right = V(Below(SourceMap(d), 16), banner);
             var board = V(Below(Col("2.12* *", RightGap(Hero(d), 18), NextActions(d)), 18),
                           Col("2.12* *", RightGap(CandidateTable(d), 18), right));
+            if (d.Rows("reconsider").Any())
+            {
+                var n = d.Rows("reconsider").Count();
+                var line = Col("* a", Text(n + " 个暂放候选有新变化，按已核实资料重新检查", 14, Dark, true),
+                               Btn("查看变化", () => ReviewPaused(d), "link", "right"));
+                board.Children.Insert(0, Below(Box(line, Pale, 12, 12, Clear), 16));
+            }
             if (d.S("decided") != "" || d.S("final") != "")
                 board.Children.Add(
                     MarginOf(Note("家庭决定   " + d.S("decided") + "   " + d.S("final")), 0, 15));

@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { verifyProgramInput } from './privacy.ts'
 import { spawnSync } from 'node:child_process'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 
@@ -20,6 +21,13 @@ const libs = [
   'WPF/WindowsBase',
 ]
 const files = fs.readdirSync('desktop', { recursive: true })
+for (const file of [
+  'host/Host.cs',
+  'desktop/mark.svg',
+  'desktop/desktop.manifest',
+  ...files.filter(f => /\.(?:xaml|cs)$/.test(f)).map(f => path.join('desktop', f)),
+])
+  verifyProgramInput(process.cwd(), file)
 const image = await loadImage(fs.readFileSync('desktop/mark.svg'))
 const sizes = [16, 24, 32, 48, 64, 128, 256]
 const bytes = Buffer.alloc(6 + 16 * sizes.length)

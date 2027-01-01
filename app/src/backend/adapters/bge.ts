@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
+import { bgeFiles } from './model-assets.ts'
 import { Tokenizer } from '@huggingface/tokenizers'
 import * as ort from 'onnxruntime-node'
 import type { Encoder } from '../../engines/memory/contract.ts'
@@ -15,7 +16,7 @@ function checked(folder: string, file: string, digest: string) {
 
 /** CPU-only and local. No network model loader, telemetry, or query logging. */
 export class BgeChinese implements Encoder {
-  readonly version = 'bge-small-zh-v1.5@15b717c3:cls:1'
+  readonly version = 'bge-small-zh-v1.5@15b717c3:cls:2:single'
   private ready?: Promise<ort.InferenceSession>
   private tokenizer?: Tokenizer
   private dir: string
@@ -24,17 +25,9 @@ export class BgeChinese implements Encoder {
   }
   private load() {
     if (this.ready) return this.ready
-    const tokenizer = checked(
-      this.dir,
-      'tokenizer.json',
-      '48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26',
-    )
+    const tokenizer = checked(this.dir, 'tokenizer.json', bgeFiles['tokenizer.json'])
     this.tokenizer = new Tokenizer(JSON.parse(tokenizer.toString('utf8')), {})
-    const bytes = checked(
-      this.dir,
-      'model_quantized.onnx',
-      '15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc',
-    )
+    const bytes = checked(this.dir, 'model_quantized.onnx', bgeFiles['model_quantized.onnx'])
     this.ready = ort.InferenceSession.create(new Uint8Array(bytes), {
       executionProviders: ['cpu'],
       intraOpNumThreads: 3,
@@ -46,22 +39,22 @@ export class BgeChinese implements Encoder {
   async encode(texts: string[], purpose: 'query' | 'passage') {
     if (!texts.length) return []
     const session = await this.load()
-    const rows = texts.map(text => {
-      const ids = this.tokenizer!.encode(
-        (purpose === 'query' ? '为这个句子生成表示以用于检索相关文章：' : '') + text,
-      ).ids
-      if (ids.length > 512) return [...ids.slice(0, 511), 102]
-      return ids
-    })
-    const n = rows.length,
-      w = Math.max(...rows.map(r => r.length))
-    const buf = new BigInt64Array(n * w),
-      mask = new BigInt64Array(n * w)
-    for (let j = 0; j < n; j++)
-      for (let k = 0; k < rows[j].length; k++) {
-        buf[j * w + k] = BigInt(rows[j][k])
-        mask[j * w + k] = 1n
-      }
+    // Dynamic quantization scales may be shared within a batch. A vector
+    // indexed by the text hash must not depend on neighboring passages,
+    // padding or on the order of an incremental import.
+    const vectors: Float32Array[] = []
+    for (const text of texts) vectors.push(await this.individual(text, purpose, session))
+    return vectors
+  }
+  private async individual(text: string, purpose: 'query' | 'passage', session: ort.InferenceSession) {
+    const ids = this.tokenizer!.encode(
+      (purpose === 'query' ? '为这个句子生成表示以用于检索相关文章：' : '') + text,
+    ).ids
+    const row = ids.length > 512 ? [...ids.slice(0, 511), 102] : ids
+    const n = 1,
+      w = row.length
+    const buf = BigInt64Array.from(row, BigInt)
+    const mask = new BigInt64Array(w).fill(1n)
     const tensor = (v: BigInt64Array) => new ort.Tensor('int64', v, [n, w])
     const feeds = {
       input_ids: tensor(buf),
@@ -75,7 +68,7 @@ export class BgeChinese implements Encoder {
         if (!last || last.dims[2] !== 512 || !(last.data instanceof Float32Array))
           throw Error('模型输出维度异常。')
         const data = last.data
-        return rows.map((_, i) => normalize(data.slice(i * w * 512, i * w * 512 + 512)))
+        return normalize(data.slice(0, 512))
       } finally {
         for (const v of Object.values(result)) v.dispose()
       }

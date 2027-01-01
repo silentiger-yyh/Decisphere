@@ -118,12 +118,13 @@ export async function explore(args: Inputs) {
     loose: loose.length,
   }
   // Limit just the feed preview. Full lists and per-source adjacency are retained.
-  const highlights = [
+  const highlightTrails = [
     ...graph.routes.slice(0, 12),
     ...graph.direct
       .filter(t => t.kind === '时间相交' || t.kind === '条件错开' || t.kind === '语义呼应')
       .slice(0, 5),
-  ].map(t => explainTrail(corpus, t))
+  ]
+  const highlights = highlightTrails.map(t => explainTrail(corpus, t))
   return {
     corpus,
     stats,
@@ -134,6 +135,7 @@ export async function explore(args: Inputs) {
     graph,
     nearest: sem.nearest,
     highlights,
+    highlightTrails,
     fault,
   }
 }

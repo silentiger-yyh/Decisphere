@@ -6,6 +6,7 @@ import { groupSources } from '../src/core/engine.ts'
 import { roster } from '../src/engines/cognition/discovery/reading.ts'
 import { collectSegments } from '../src/engines/cognition/discovery/corpus.ts'
 import { complementMatches } from '../src/engines/cognition/discovery/complements.ts'
+import { comparePerspectives } from '../src/engines/cognition/discovery/perspectives.ts'
 import { concepts, recombine } from '../src/engines/cognition/discovery/recombine.ts'
 import { nearest } from '../src/engines/memory/neighbors.ts'
 import { CpuMatrix } from '../src/backend/adapters/matrix.ts'
@@ -92,6 +93,7 @@ const evaluate = async method => {
     8,
   )
   semantic.complements = await complementMatches(records, points, m, () => true)
+  semantic.joint = await comparePerspectives(records, points, m, () => true)
   const r = recombine(list, undefined, records, idx, semantic)
   const results = cases.map(([x, y]) => {
     const a = keys.get(x),

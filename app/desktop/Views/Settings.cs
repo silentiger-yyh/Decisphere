@@ -143,14 +143,25 @@ namespace Decisphere
             return Col("1.65* *", RightGap(V(Below(Box(profiles), 15), Below(Box(q), 15), Box(jobs)), 17),
                        V(Below(Box(backend), 15), Box(data)));
         }
+        private bool ChoosePrivateDestination(SaveFileDialog dialog)
+        {
+            dialog.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (dialog.ShowDialog(Front) != true)
+                return false;
+            if (!Endpoint.InsideRepository(Path.GetDirectoryName(dialog.FileName)))
+                return true;
+            Toast("为保护个人资料，请重新选择 Git 工作区外的目录。未保存文件。");
+            return false;
+        }
         private async Task Backup()
         {
             var dialog = new SaveFileDialog { FileName = "择境备份-" + pulse.S("date") + ".decisphere",
                                               Filter = "择境备份|*.decisphere", OverwritePrompt = true };
-            if (dialog.ShowDialog(Front) != true)
+            if (!ChoosePrivateDestination(dialog))
                 return;
             var d = await session.Read("backup");
-            await Task.Run(() => File.WriteAllBytes(dialog.FileName, Convert.FromBase64String(d.S("body"))));
+            await Task.Run(
+                () => Endpoint.SavePrivateBytes(dialog.FileName, Convert.FromBase64String(d.S("body"))));
             Toast("已保存备份。");
         }
         private async Task RestoreBackup()

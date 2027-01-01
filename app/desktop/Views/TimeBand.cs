@@ -31,7 +31,7 @@ namespace Decisphere
         {
             var weekly = model.B("weekly");
             var lines = model.Rows("rows").ToArray();
-            var track = new Canvas { Height = 80, Margin = new Thickness(0, 0, 0, 0) };
+            var track = new Canvas { Height = 28 + 26 * lines.Length, Margin = new Thickness(0, 0, 0, 0) };
             var meta = V();
             var labels = V();
             int position = 0;
@@ -60,7 +60,7 @@ namespace Decisphere
                     Place(track, t, x - 22, 4);
                     var grid = Box(null, Line, 0, 0, Clear);
                     grid.Width = 1;
-                    grid.Height = 50;
+                    grid.Height = 26 * lines.Length;
                     Place(track, grid, x, 24);
                 }
                 for (int i = 0; i < lines.Length; i++)
@@ -86,7 +86,7 @@ namespace Decisphere
                         {
                             var cross = Box(null, i == 0 ? "#9FACF5" : "#FFC486", 0, 1, Clear);
                             cross.Width = 1.5;
-                            cross.Height = 40;
+                            cross.Height = 26 * lines.Length - 12;
                             Place(track, cross, x, 29);
                         }
                         Place(track, Spot(White, 16), x - 8, y - 8);

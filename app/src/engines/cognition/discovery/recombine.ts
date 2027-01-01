@@ -1,8 +1,10 @@
 import { alignConcepts } from './affinity.ts'
 import type { Atlas } from './atlas.ts'
-import { pack, groupFor } from './reading.ts'
+import { pack, groupFor, canGroup, limits } from './reading.ts'
 import type { Roster, StoredBatch, Unit } from './reading.ts'
 import { norm } from './complements.ts'
+import { codes, mismatched, inconsistentScope } from './conditions.ts'
+import type { JointBasis } from './perspectives.ts'
 import type { CrossSearch } from './complements.ts'
 export function concepts(records: StoredBatch[]) {
   const index = new Map<string, Set<string>>()
@@ -34,7 +36,15 @@ export function concepts(records: StoredBatch[]) {
   }
   return index
 }
-export type Reason = '跨批路径' | '互补条件' | '共同概念' | '近义概念' | '语义近邻' | '交错抽查'
+export type ReviewRoute = { ids: string[]; why: Reason; basis?: JointBasis }
+export type Reason =
+  | '跨批路径'
+  | '互补条件'
+  | '共同概念'
+  | '近义概念'
+  | '语义近邻'
+  | '交错抽查'
+  | '联合检索'
 // The second pass pairs evidence across the first pass boundaries, including
 // unrelated-looking leftovers. Model-generated summaries are only routing hints.
 // Only the original authorized excerpts go back to the provider.
@@ -54,13 +64,14 @@ export function recombine(
       membership.set(key, ids)
     }
   const previous = new Set(history.filter(b => b.phase === '交叉复核').flatMap(b => b.keys))
-  const routes: { ids: string[]; why: Reason }[] = []
+  const routes: ReviewRoute[] = []
   const n = new Map<string, number>()
   const pairs = new Set<string>(),
     groups: Unit[][] = []
   const reasons: Record<Reason, number> = {
     跨批路径: 0,
     互补条件: 0,
+    联合检索: 0,
     共同概念: 0,
     近义概念: 0,
     语义近邻: 0,
@@ -75,17 +86,25 @@ export function recombine(
     for (const k of x) if (y.has(k)) return true
     return pairs.has(pair(a, b))
   }
-  const link = (ids: string[], why: Reason, cap = 2) => {
+  const scopes = new Map<string, Set<string>>()
+  function scopeOf(u: Unit) {
+    if (!scopes.has(u.id)) scopes.set(u.id, codes(u.text))
+    return scopes.get(u.id)!
+  }
+  const link = (ids: string[], why: Reason, cap = 2, basis?: JointBasis) => {
     if (ids.some(id => !membership.has(id)) || ids.every(id => previous.has(id))) return false
     const items = ids.map(id => list.units.get(id))
-    if (items.some(u => !u || count(u.id) >= cap) || new Set(items.map(u => u!.chain)).size !== ids.length)
-      return false
+    if (items.some(u => !u || count(u.id) >= cap) || !canGroup(items as Unit[])) return false
     if (!ids.some((a, i) => ids.slice(i + 1).some(b => !covered(a, b)))) return false
+    if (ids.length === 2 && why !== '交错抽查') {
+      const [x, y] = items as Unit[]
+      if (mismatched(scopeOf(x), scopeOf(y)) || inconsistentScope([x.text, y.text])) return false
+    }
     for (const [i, a] of ids.entries()) {
       n.set(a, count(a) + 1)
       for (const b of ids.slice(i + 1)) pairs.add(pair(a, b))
     }
-    routes.push({ ids, why })
+    routes.push({ ids, why, ...(basis ? { basis } : {}) })
     groups.push(items as Unit[])
     reasons[why]++
     return true
@@ -143,6 +162,20 @@ export function recombine(
           }
         }
     }
+    if (semantic?.joint) {
+      // At most one additional pair per 25 read passages, and one new
+      // companion per participant. Never spend a slot on incompatible scope.
+      const budget = Math.ceil(membership.size / 25)
+      const joined = new Set<string>()
+      for (const { a, b, basis } of semantic.joint.proposals) {
+        if (reasons.联合检索 >= budget) break
+        if (joined.has(a) || joined.has(b) || covered(a, b)) continue
+        if (link([a, b], '联合检索', 3, basis)) {
+          joined.add(a)
+          joined.add(b)
+        }
+      }
+    }
     if (atlas)
       for (const [source, near] of atlas.nearest) {
         const x = list.bySegment.get(source)
@@ -197,7 +230,11 @@ export function combineGroups(groups: Unit[][]) {
     const next = new Map<string, Unit>()
     for (const component of parents) for (const [k, u] of component) next.set(k, u)
     for (const u of items) next.set(u.id, u)
-    if (next.size > 10 || new Set([...next.values()].map(u => u.chain)).size !== next.size) {
+    if (
+      next.size > Math.min(10, limits.perCall) ||
+      [...next.values()].reduce((n, u) => n + u.text.length, 0) > limits.chars ||
+      new Set([...next.values()].map(u => u.chain)).size !== next.size
+    ) {
       components.add(new Map(items.map(u => [u.id, u])))
       continue
     }
@@ -234,14 +271,18 @@ function fieldSpecificity(primary: StoredBatch[]) {
   )
   return rarity
 }
-export function reviewOrder(
-  groups: Unit[][],
-  routes: { ids: string[]; why: Reason }[],
-  primary: StoredBatch[],
-) {
+export function reviewOrder(groups: Unit[][], routes: ReviewRoute[], primary: StoredBatch[]) {
   const rarity = fieldSpecificity(primary)
   const nominated = new Map<string, { why: Reason; order: number; length: number }>()
-  const sequence: Reason[] = ['跨批路径', '近义概念', '互补条件', '共同概念', '语义近邻', '交错抽查']
+  const sequence: Reason[] = [
+    '跨批路径',
+    '联合检索',
+    '近义概念',
+    '互补条件',
+    '共同概念',
+    '语义近邻',
+    '交错抽查',
+  ]
   for (const [i, route] of routes.entries()) {
     for (const id of route.ids) {
       const prior = nominated.get(id)

@@ -1,13 +1,30 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { checkBuildInput, digest, verifyStage } from './privacy.ts'
 
 const output = path.resolve('.work/stagev2/择境')
 const root = path.join(output, '程序')
 const mkdir = dir => fs.mkdirSync(dir, { recursive: true })
 const manifest = new Map()
+const written = new Set([
+  '启动择境.exe',
+  '启动后端.exe',
+  '体验万条案例.exe',
+  ...[
+    'node.exe',
+    'service.cjs',
+    'service.cjs.LEGAL.txt',
+    'Node-LICENSE.txt',
+    'corpus.json',
+    '第三方许可.txt',
+  ].map(f => '程序/' + f),
+])
 function copy(src, dest) {
   if (!path.resolve(dest).startsWith(output + path.sep)) throw Error('Invalid stage destination')
   mkdir(path.dirname(dest))
+  const rel = path.relative(output, dest).split(path.sep).join('/')
+  checkBuildInput(rel, src)
+  written.add(rel)
   fs.copyFileSync(src, dest)
 }
 for (const [name, files] of Object.entries({
@@ -27,7 +44,7 @@ function findPackage(name, from) {
 }
 const licenseName = /^(LICENSE|NOTICE|COPYING)([.-]|$)/i
 const licenses = [
-  '择境 2.1 / Windows x64',
+  '择境 2.2 / Windows x64',
   'The Node.js license is included in Node-LICENSE.txt. Legal annotations from bundled code are included in service.cjs.LEGAL.txt.',
   'BAAI/bge-small-zh-v1.5 · BAAI FlagEmbedding and contributors · MIT\nhttps://huggingface.co/BAAI/bge-small-zh-v1.5\nXenova/bge-small-zh-v1.5 · Quantized ONNX conversion · MIT\nhttps://huggingface.co/Xenova/bge-small-zh-v1.5',
   'ONNX Runtime · Microsoft Corporation · MIT\nhttps://github.com/microsoft/onnxruntime\nTesseract OCR language data · Apache 2.0\nhttps://github.com/tesseract-ocr/tessdata_fast',
@@ -113,10 +130,19 @@ for (const id of [
 ])
   walk(id, process.cwd(), false)
 fs.writeFileSync(path.join(root, '第三方许可.txt'), licenses.join('\r\n\r\n'))
-for (const name of ['使用说明.md', '全库关联研究.md', '关联发现.png'])
+for (const name of ['使用说明.md', '全库关联研究.md', '自主指标与假设验证.md', '关联发现.png'])
   copy(path.join('docs', name), path.join(output, name))
+// The desktop package contains the guide, but not the developer source tree.
+const guide = path.join(output, '自主指标与假设验证.md')
+const portable = fs
+  .readFileSync(guide, 'utf8')
+  .replace(/\[([^\]\n]+)\]\(\.\.\/((?:src|tests)\/[^)\n]+)\)/g, '$1（源码 $2）')
+fs.writeFileSync(guide, portable, 'utf8')
 if (fs.existsSync('docs/独立服务.md')) copy('docs/独立服务.md', path.join(output, '独立服务.md'))
 
+const built = Object.fromEntries([...written].map(rel => [rel, digest(path.join(output, rel))]))
+verifyStage(output, built)
+fs.writeFileSync(path.join(output, '../manifest.json'), JSON.stringify(built))
 const total = fs
   .readdirSync(root, { recursive: true })
   .reduce((n, item) => n + fs.statSync(path.join(root, item)).size, 0)

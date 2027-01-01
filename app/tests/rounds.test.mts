@@ -11,6 +11,7 @@ import { SqliteNeighbors } from '../src/backend/adapters/sqlite-neighbors.ts'
 import { scalar } from '../src/engines/memory/neighbors.ts'
 import { DiscoveryIndex } from '../src/backend/application/discovery.ts'
 import { discoveryView } from '../src/backend/views/discovery.ts'
+import { limits } from '../src/engines/cognition/discovery/reading.ts'
 import { combineGroups } from '../src/engines/cognition/discovery/recombine.ts'
 import { analysisOf } from './rounds-fixture.mts'
 
@@ -95,6 +96,19 @@ test('模型通读跨批复核完全隔离；按原件查真实已送读、待�
   assert(final.result!.links[0].method?.includes('交叉复核'))
   const one = inspect('已送读', x.docs[0].id)
   assert('sourceStatus' in one && one.sourceStatus?.facets[0].probe === '仅为检索线索')
+  assert(one.totals && one.totals.paired > 0 && one.totals.paired <= one.totals.reviewed)
+  assert(one.totals.together <= one.totals.paired)
+  const related = one.sourceStatus.details[0].matches
+  assert(related.length > 0)
+  assert(
+    related.every(
+      m =>
+        m.doc !== x.docs[0].id &&
+        m.reason &&
+        m.explanation &&
+        x.docs.find(d => d.id === m.doc)?.text.includes(m.quote),
+    ),
+  )
   const n = cross
   await x.run(1)
   assert.equal(cross, n)
@@ -104,6 +118,13 @@ test('模型通读跨批复核完全隔离；按原件查真实已送读、待�
   assert(updated.coverage.delivered < 86)
   const removed = inspect('已送读', x.docs[0].id)
   assert('total' in removed && removed.total === 0)
+  for (const peer of related) {
+    const fresh = inspect('已送读', peer.doc)
+    assert(
+      'sourceStatus' in fresh &&
+        !fresh.sourceStatus?.details.some(item => item.matches.some(m => m.doc === x.docs[0].id)),
+    )
+  }
   x.r.stop(x.sid, true)
   assert.equal(x.db.db.prepare('SELECT COUNT(*) n FROM research_pages').get()!.n, 0)
 })
@@ -161,6 +182,22 @@ test('一段在多个联系中复用时合并送读，同源不能合并到同�
     ]),
     [[a, b, c]],
   )
+  const saved = limits.perCall
+  try {
+    limits.perCall = 2
+    assert.deepEqual(
+      combineGroups([
+        [a, b],
+        [b, c],
+      ]),
+      [
+        [a, b],
+        [b, c],
+      ],
+    )
+  } finally {
+    limits.perCall = saved
+  }
   const groups = combineGroups([
     [a, b],
     [b, c],

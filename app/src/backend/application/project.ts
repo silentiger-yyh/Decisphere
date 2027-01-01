@@ -34,6 +34,7 @@ function snapshot(s: State, rev: number, choice: Choice = {}) {
 }
 export type Snapshot = ReturnType<typeof snapshot>
 export type Cognition = {
+  atlas?: ReturnType<DiscoveryIndex['peek']>
   highlights?: ReturnType<typeof relations>
   themes: ReturnType<typeof discoverThemes>['topics']
   reach: string
@@ -46,15 +47,20 @@ export class Projects {
   readonly discovery?: DiscoveryIndex
   private cache = new Map<string, Snapshot>()
   private graphs = new Map<string, Cognition>()
-  constructor(store: Store, memory: MemoryEngine, discovery?: DiscoveryIndex) {
+  private readonly reviewDate?: string
+  constructor(store: Store, memory: MemoryEngine, discovery?: DiscoveryIndex, reviewDate?: string) {
+    this.reviewDate = reviewDate
     this.discovery = discovery
     this.store = store
     this.memory = memory
   }
+  today() {
+    return this.reviewDate ?? day()
+  }
   get(sid: string) {
     const rev = this.store.get(sid).rev,
       prev = this.cache.get(sid)
-    const date = day()
+    const date = this.today()
     if (prev && prev.rev === rev && prev.date === date) return prev
     const next = snapshot(asState(this.store.items(sid)), rev, { date })
     this.cache.set(sid, next)
@@ -76,7 +82,8 @@ export class Projects {
     const previous = this.graphs.get(sid)
     const status = this.memory.status(sid)
     const ready = !status.pending
-    const highlights = this.discovery?.peek(sid)?.highlights
+    const atlas = this.discovery?.peek(sid)
+    const highlights = atlas?.highlights
     if (previous && previous.ready === ready && previous.highlights === highlights) return previous
     const report = ready ? discoverThemes(p.s, p.date, this.memory.vectors(sid, true)) : undefined
     const clusters = report?.topics ?? []
@@ -92,7 +99,7 @@ export class Projects {
         (report.exchanges ? '主题较多，近似聚类可能遗漏分散线索。' : '其余正文仍可检索。')
       : status.error || '正在建立语义索引。已提取的观测和原文可以使用。'
     const links = relations(p.s, p.decision.result, p.decision.candidates, clusters)
-    const result = { themes: clusters, links, ready, reach, highlights }
+    const result = { themes: clusters, links, ready, reach, highlights, atlas }
     this.graphs.set(sid, result)
     return result
   }

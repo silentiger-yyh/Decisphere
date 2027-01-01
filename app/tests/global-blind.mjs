@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { classifyMeetings, countMeetings } from './retrieval-metrics.mts'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { DecisionService } from '../src/backend/application/service.ts'
@@ -159,14 +160,14 @@ try {
     primary,
   )
   const r = recombine(list, atlas, primary, idx, sem)
+  const baseline = recombine(list, atlas, primary, idx, { ...sem, joint: undefined })
+  const targetIds = cases.map(([a, b]) => [keys.get(a), keys.get(b)])
+  const totals = (plan, budget) => countMeetings(targetIds, primary, plan, budget)
+  const directedAt = (plan, budget) => totals(plan, budget).directedPlusFirst
+  const classify = classifyMeetings(primary, r, r.batches.length)
   const items = cases.map(([a, b]) => {
-    const x = keys.get(a),
-      y = keys.get(b)
-    const same = primary.some(t => t.keys.includes(x) && t.keys.includes(y))
-    const picked = r.routes.find(t => t.ids.includes(x) && t.ids.includes(y))
-    const batch =
-      r.batches.findIndex(t => t.items.some(u => u.id === x) && t.items.some(u => u.id === y)) + 1
-    return { a, b, same, route: picked?.why ?? '', seen: !!batch, batch }
+    const { category, first: same, meeting: batch, reason: route } = classify(keys.get(a), keys.get(b))
+    return { a, b, same, route, seen: !!batch, batch, category }
   })
   const report = {
     background: hard ? '相近主题与竞争搭配' : '重复模板与干扰条件',
@@ -174,6 +175,15 @@ try {
     source: '虚构 10000 段。24 段取两轮相互隔离的真实标注，另 9976 段及其标注为合成。仅测候选汇合。',
     pairs: atlas.stats.pairs,
     terms: idx.size,
+    joint: {
+      views: sem.joint.views,
+      pairs: sem.joint.pairs,
+      nominations: r.reasons.联合检索,
+      reviewBudget: baseline.batches.length,
+      before: directedAt(baseline, baseline.batches.length),
+      after: directedAt(r, baseline.batches.length),
+    },
+    fixedBudget: { budget: 284, withoutJoint: totals(baseline, 284), withJoint: totals(r, 284) },
     comparisons: sem.pairs,
     first: pages.length,
     cross: r.batches.length,
@@ -188,12 +198,13 @@ try {
       firstAndReview: partial.filter(t => t.together || (t.batch && t.batch <= 5)).length,
     },
     firstMet: items.filter(e => e.same).length,
-    selected: items.filter(e => e.route && e.route !== '交错抽查').length,
+    selected: items.filter(e => e.category === 'directed').length,
     combined: items.filter(e => e.same || e.seen).length,
     targets: items.length,
     early: [1, 5, 20, 50, 100, 250].map(budget => ({
       budget,
-      count: items.filter(t => t.batch && t.batch <= budget).length,
+      directedPlusFirst: directedAt(r, budget),
+      reviewMeetings: items.filter(t => t.batch && t.batch <= budget).length,
     })),
     items,
   }
@@ -208,6 +219,14 @@ try {
   // A regression guard for these exact fixtures. Same-batch coincidence
   // does not count as a directed nomination. Never assume every target is found.
   assert(report.combined >= 9 && report.selected + report.firstMet >= 8)
+  assert(report.joint.after >= report.joint.before)
+  if (hard) {
+    assert(report.joint.after > report.joint.before)
+    assert(
+      report.fixedBudget.withJoint.directedPlusFirst > report.fixedBudget.withoutJoint.directedPlusFirst,
+    )
+  }
+  assert(report.joint.nominations <= Math.ceil(list.units.size / 25))
   assert(report.small.firstAndReview >= 6 && report.small.eligible <= 210)
   assert.equal(new Set(primary.flatMap(t => t.keys)).size, 10000)
   assert(

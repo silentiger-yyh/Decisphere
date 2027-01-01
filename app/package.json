@@ -1,7 +1,7 @@
 {
   "name": "decisphere",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
   "scripts": {
     "start": "pnpm build && node tools/run-desktop.mjs",
@@ -9,19 +9,20 @@
     "assets": "node tools/embedding-assets.mjs && node tools/ocr-assets.mjs",
     "build": "node tools/service-build.mjs && node tools/desktop-build.mjs && node tools/stage.mjs",
     "check": "tsc --noEmit",
+    "privacy": "node tools/check-git.mjs",
     "format": "prettier --write src tests tools",
     "format:check": "prettier --check src tests tools",
     "test": "node --test tests/*.test.mts",
     "test:cli-fixtures": "node tests/vendor-cli.mjs",
     "test:ai-live": "node tests/cross-reading-live.mjs",
-    "test:scale": "node tests/scale.mjs && node tests/ai-scale.mjs && node tests/scale-desktop.mjs",
+    "test:scale": "node tests/incremental-scale.mjs && node tests/scale.mjs && node tests/ai-scale.mjs && node tests/scale-desktop.mjs",
     "test:api": "node tests/desktop-api.mjs --packaged && node tests/server-launcher.mjs && node --no-warnings tests/migration.mjs",
     "test:tls": "node tests/secure-service.mjs",
     "test:windows": "node tools/window-test.mjs",
     "test:release": "node tests/package-test.mjs",
     "verify": "pnpm check && pnpm format:check && pnpm build && pnpm test && pnpm test:api && pnpm test:scale && pnpm test:global && pnpm test:windows",
     "release": "pnpm build && node tools/package.mjs && pnpm test:release",
-    "test:global": "node tests/discovery-baseline.mjs && node tests/global-scale.mjs && node tests/concept-probe.mjs && node tests/route-replay.mjs && node tests/route-replay.mjs --near && node tests/global-blind.mjs && node tests/global-blind.mjs --varied"
+    "test:global": "node tests/hypothesis-scale.mjs && node tests/discovery-baseline.mjs && node tests/global-scale.mjs && node tests/concept-probe.mjs && node tests/route-replay.mjs && node tests/route-replay.mjs --near && node tests/perspective-replay.mjs && node tests/retrieval-holdout.mjs && node tests/diversity-replay.mjs && node tests/global-blind.mjs && node tests/global-blind.mjs --varied"
   },
   "dependencies": {
     "@huggingface/tokenizers": "0.3.0",

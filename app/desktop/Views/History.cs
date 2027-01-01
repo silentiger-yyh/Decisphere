@@ -10,10 +10,21 @@ namespace Decisphere
     {
         private async Task<FrameworkElement> History()
         {
-            var page = await session.Read("history", new { offset = pageOffset });
+            var page =
+                await session.Read("history", new { offset = pageOffset, onlyJudgments = onlyJudgments });
             var body =
-                V(Heading("决策时间线", Btn("查询历史原文", () => EditionSearch(""), "", "search"),
-                          "共 " + page.S("total") + " 次变更。回看会按照当时保存的资料和日期重新计算。"));
+                V(Heading("决策时间线",
+                          H(Btn("查询历史原文", () => EditionSearch(""), "", "search"),
+                            Btn("记录判断", () => Remember(), "main")),
+                          "共 " + page.S("total") + " 条。记录判断可保留当时的建议、家庭理由和原始依据。"),
+                  Btn(onlyJudgments ? "显示全部版本" : "只看家庭判断",
+                      async () =>
+                      {
+                          onlyJudgments = !onlyJudgments;
+                          pageOffset = 0;
+                          await Navigate("history");
+                      },
+                      "link", "clock"));
             foreach (var entry in page.Rows("rows"))
             {
                 var rev = entry.N("rev");
@@ -36,14 +47,15 @@ namespace Decisphere
         private async Task ViewVersion(int rev, int offset = 0)
         {
             var d = await session.Read("viewVersion", new { version = rev, offset = offset });
-            var body = V(Below(Note(d.S("basis") + "   /   " + d.S("info"))),
+            var body = V(Below(Recall(d.Obj("recall"), rev)), Below(Text("按现行算法回算该版", 15, Dark, true)),
+                         Below(Note(d.S("basis") + "   /   " + d.S("info"))),
                          Heading(d.S("headline"), Num(d.S("heroScore"), 22, Main)),
                          Below(Copy(d.S("explanation"))), Below(Copy(d.S("delta"), 13, Main)));
             Window win = null;
             var attribution = d.Obj("attribution");
             if (attribution.S("note") != "")
             {
-                var group = V();
+                var group = V(Below(Text("对照上一版本", 14, Dark, true)));
                 foreach (var t in attribution.Rows("steps"))
                 {
                     group.Children.Add(Below(Text(t.S("label"), 14, Dark, true), 6));

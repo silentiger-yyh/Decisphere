@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { DatabaseSync, backup } from 'node:sqlite'
 import { Store } from './persistence/storage.ts'
+import { requireDataDirectory } from './persistence/location.ts'
 import { BgeChinese } from './adapters/bge.ts'
 import { DecisionService } from './application/service.ts'
 import { listen, validateEndpoint } from './transport/http.ts'
@@ -20,6 +21,7 @@ const dbName = join(folder, 'decisions.sqlite')
 const root = process.cwd()
 let owner = false
 function acquire() {
+  requireDataDirectory(folder)
   mkdirSync(folder, { recursive: true })
   if (existsSync(lock)) {
     const pid = Number(readFileSync(lock, 'utf8'))
@@ -81,18 +83,29 @@ async function boot() {
   delete env.DECISPHERE_SERVER_TOKEN
   delete env.DECISPHERE_TLS_KEY
   delete env.DECISPHERE_TEST_TOKEN
+  const reviewFlag = process.argv.find(v => v.startsWith('--review-as-of='))
+  const reviewDate = reviewFlag?.slice('--review-as-of='.length)
+  if (
+    reviewFlag &&
+    (!desktop ||
+      hosted ||
+      !env.DECISPHERE_DATA ||
+      !existsSync(dbName) ||
+      !/^\d{4}-\d\d-\d\d$/.test(reviewDate ?? ''))
+  )
+    throw Error('请为本机复核模式指定独立副本和复核日期。')
   validateEndpoint(opts)
   acquire()
   process.on('exit', release)
-  await preserveV1()
+  if (!reviewFlag) await preserveV1()
   const model = existsSync(join(root, 'bge-small-zh-v1.5'))
     ? join(root, 'bge-small-zh-v1.5')
     : join(root, '.work', 'bge-small-zh-v1.5')
   const corpus = existsSync(join(root, 'corpus.json'))
     ? join(root, 'corpus.json')
     : resolve(root, '../推演资料/来稿流水.json')
-  const store = new Store(dbName)
-  const app = new DecisionService({ store, encoder: new BgeChinese(model), corpus, hosted })
+  const store = new Store(dbName, !reviewFlag)
+  const app = new DecisionService({ store, encoder: new BgeChinese(model), corpus, hosted, reviewDate })
   const endpoint = await listen(app, opts)
   let closing = false
   async function stop() {

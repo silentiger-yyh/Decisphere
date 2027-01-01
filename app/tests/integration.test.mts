@@ -460,3 +460,43 @@ test('历史候选值得重看时仅提醒，门槛原件将过期会通知，�
   assert(reconsider?.subjects.includes(lead.entity.id))
   assert.equal(result.rows.find(r => r.entity.id === lead.entity.id)!.paused, true)
 })
+
+test('指定复核日的独立副本拒绝业务写入、导出和模型任务，时间不会漂移', async t => {
+  const store = new Store(':memory:', false)
+  const sid = store.empty(true)
+  const stamp = '2031-10-05'
+  const doc = newDoc({ date: stamp, until: stamp, title: '虚构记录', text: '虚构的复核日记录。' })
+  store.commit(sid, 0, { title: '虚构存档', put: [makeProfile('虚构城'), doc] }, Date.now(), stamp)
+  const encoder = {
+    version: 'frozen',
+    async encode(text: string[]) {
+      return text.map(() => new Float32Array([1, 0]))
+    },
+  }
+  const cfg = { store, encoder, corpus: '', hosted: false, reviewDate: stamp }
+  assert.throws(() => new DecisionService({ ...cfg, hosted: true }), /复核/)
+  assert.throws(() => new DecisionService({ ...cfg, reviewDate: '2031-02-30' }), /复核/)
+  const service = new DecisionService(cfg)
+  t.after(async () => await service.close())
+  const command = async (op: string) =>
+    (await service.command({ op, space: sid, rev: 1, args: {} })).data as Record<string, any>
+  assert.equal((await command('hello')).date, stamp)
+  assert.equal((await command('open')).pulse.date, stamp)
+  assert.equal((await command('hypotheses')).stats.active, 1)
+  for (const action of [
+    'create',
+    'collect',
+    'restore',
+    'remove',
+    'sample',
+    'readBatch',
+    'research',
+    'backup',
+    'testModel',
+    'attachment',
+    'unknown',
+  ])
+    await assert.rejects(command(action), /复核副本/)
+  assert.equal(store.get(sid).rev, 1)
+  assert.equal(store.list().length, 1)
+})

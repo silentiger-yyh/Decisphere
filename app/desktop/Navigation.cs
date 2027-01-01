@@ -125,6 +125,8 @@ namespace Decisphere
             relationType = "";
             discoveryKind = "全部";
             discoveryQuestion = "";
+            studyFilter = "按变量合并";
+            studyQuery = "";
             exploreTab = tab;
             focus =
                 where;

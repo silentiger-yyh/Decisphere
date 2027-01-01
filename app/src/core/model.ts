@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { readingProblem } from './housing.ts'
 
 export function hasLocationConflict(text: string, city: string) {
   const home = city.trim().replace(/市$/, '')
@@ -75,6 +76,7 @@ const metricSchema = z
     half: num.optional(),
     limit: num.nullable(),
     maxAge: z.number().int().min(0).max(36500),
+    verificationMinutes: z.number().min(0).max(100000).optional(),
     latest: z.boolean(),
     personal: z.boolean(),
     levels: z.array(z.enum(levels)).min(1),
@@ -85,10 +87,73 @@ const metricSchema = z
     place: small,
     point,
     desc: z.string().max(1200),
+    inspiration: z
+      .object({
+        title: z.string().max(500),
+        check: z.string().max(600),
+        anchors: z
+          .array(
+            z.object({
+              doc: key,
+              quote: z.string().max(1000),
+              role: small,
+              date: date.or(z.literal('')),
+            }),
+          )
+          .min(2)
+          .max(8),
+      })
+      .optional(),
   })
   .refine(m => m.ideal !== m.worst, { message: '理想值和最差值不能相同' })
   .refine(validHalf, { message: '50 分对应值须在满分值和零分值之间' })
 export type Metric = z.infer<typeof metricSchema>
+const revision = z.number().int().positive()
+const pauseSchema = z.object({
+  rev: revision,
+  date,
+  level: z.enum(levels),
+  why: small,
+  match: small,
+  score: num.nullable(),
+  rival: num.nullable(),
+  seen: small.optional(),
+  barriers: z
+    .array(
+      z.object({
+        key,
+        label: nonempty,
+        limit: small,
+        unit: small,
+        was: small,
+        gate: small,
+        doc: ref,
+      }),
+    )
+    .max(160),
+})
+const judgmentSchema = z.object({
+  rev: revision,
+  date,
+  level: z.enum(levels),
+  rule: small,
+  basis: small,
+  match: small,
+  subject: ref,
+  title: z.string().max(2000),
+  rationale: z.string().max(12000),
+  next: z.string().max(3000),
+  note: z.string().trim().min(1).max(3000),
+  anchors: z
+    .array(
+      z.object({
+        doc: key,
+        label: small,
+        reading: small,
+      }),
+    )
+    .max(8),
+})
 const profileSchema = z.object({
   type: z.literal('profile'),
   id: z.literal('profile'),
@@ -100,12 +165,14 @@ const profileSchema = z.object({
   ignored: z.array(small),
   decided: ref,
   finalNote: z.string().max(12000),
+  judgment: judgmentSchema.optional(),
 })
 const entitySchema = z.object({
   type: z.literal('entity'),
   id: key,
   generated: z.boolean().optional(),
   listingDoc: key.optional(),
+  pause: pauseSchema.optional(),
   name: nonempty,
   kind: z.enum(kinds),
   aliases: z.array(nonempty),
@@ -171,6 +238,7 @@ const idea = z.object({
 })
 export type AiIdea = z.infer<typeof idea>
 const aiNote = z.object({
+  review: z.array(small).max(32).optional(),
   digest: z.string().max(96),
   at: z.number(),
   model: small,
@@ -192,6 +260,7 @@ const evidenceSchema = z.object({
   url: z.string().max(4096),
   source: nonempty,
   origin: small,
+  independent: small.optional(),
   channel: z.enum(sources),
   nature: z.enum(types),
   check: z.enum(checks),
@@ -285,7 +354,19 @@ export function apply(items: Item[], change: Change) {
   for (const item of change.put ?? []) index.set(item.id, item)
   return Array.from(index.values())
 }
-export const exactKeys = ['cost', 'quote', 'sold', 'bed', 'area', 'floor']
+export const exactKeys = [
+  'cost',
+  'quote',
+  'sold',
+  'bed',
+  'area',
+  'floor',
+  'layoutRooms',
+  'possibleRooms',
+  'bedrooms',
+  'insideArea',
+  'unspecifiedArea',
+]
 export function validate(items: Item[]) {
   const { profile: p, entities, docs, feeds, scenarios } = asState(items)
   if (!p || items.length !== new Set(items.map(i => i.id)).size)
@@ -341,15 +422,8 @@ export function validate(items: Item[]) {
       const m = p.metrics.find(m => m.key === c.key)
       const effectiveCheck = d.check === '已否定' ? '已否定' : (c.check ?? d.check)
       if (effectiveCheck === '已核实') {
-        if (
-          (m?.commute ||
-            ['cost', 'quote', 'sold', 'bed', 'area', 'light', 'park', 'fee', 'noise'].includes(c.key)) &&
-          c.value < 0
-        )
-          throw Error('「' + c.label + '」不能为负')
-        if (['cost', 'quote', 'sold', 'area'].includes(c.key) && !c.value)
-          throw Error('「' + c.label + '」应大于 0')
-        if (c.key === 'bed' && !Number.isInteger(c.value)) throw Error('卧室数量应为整数')
+        const problem = readingProblem(m ?? c, c.value)
+        if (problem) throw Error(problem)
       }
       if (m && m.unit !== c.unit) throw Error('「' + m.label + '」的单位与既有资料不一致，请新建指标')
     }
@@ -431,9 +505,9 @@ export function makeProfile(city = '武汉市', title = '我的购房决策'): P
         maxAge: 60,
         desc: '房款加税费、中介等一次性必付费用。挂牌价单独保留，不自动当作总成本。',
       }),
-      makeMetric('bed', '卧室数量', '室', 4, 1, 0, {
+      makeMetric('bed', '独立卧室数量', '室', 4, 1, 0, {
         levels: ['房源'],
-        desc: '按可实际使用的独立卧室计。',
+        desc: '按当前可使用的独立卧室计。标称户型、书房和待改造空间不自动计入。',
       }),
       makeMetric('area', '建筑面积', '㎡', 130, 65, 15, { levels: ['房源'] }),
       makeMetric('noise', '夜间噪声', 'dB', 35, 65, 15, {

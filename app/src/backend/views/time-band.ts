@@ -1,25 +1,26 @@
-import { windowOf } from '../../engines/cognition/discovery/conditions.ts'
+import { windowOf, scheduled } from '../../engines/cognition/discovery/conditions.ts'
 import type { Finding } from '../../engines/cognition/relations.ts'
 const day = 1440
 const week = 7 * day
 const clock = (t: number) =>
   String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0')
 
-// Chart and explanation share the same two source windows. Never re-parse the
+// Chart and explanation share the same source windows. Never re-parse the
 // prose of a model answer or portray an unconfirmed inference as a schedule.
 export function timeBand(f: Finding, count: number) {
   if (!['条件错开', '时间相交'].includes(f.type) || count < 2) return
-  const a = windowOf(f.anchors[0].quote),
-    b = windowOf(f.anchors[count - 1].quote)
-  if (!a || !b) return
-  const parts = [a, b]
-  const distinct = a.day !== b.day
+  const chosen = scheduled(f.anchors.slice(0, count).map(t => t.quote))
+  if (chosen.length < 2) return
+  const parts = chosen.map(t => windowOf(t.text)!)
+  if (parts.some(p => !p)) return
+  const distinct = parts.some(p => p.day !== parts[0].day)
   const late = parts.some(p => p.end > day)
-  const calendar = (distinct && !late) || parts.some(p => p.end - p.start >= day)
+  const calendar =
+    (distinct && !late) || parts.some(p => p.end - p.start >= day || (p.days?.length ?? 1) > 1)
   const slots = parts.map((s, i) => {
     const offset = late && s.day === 0 && parts.some(p => p.day === 6 && p.end > day) ? week : 0
     return {
-      n: i ? count : 1,
+      n: chosen[i].n,
       caption: s.label,
       start: s.day * day + s.start + offset,
       end: s.day * day + s.end + offset,
@@ -34,15 +35,14 @@ export function timeBand(f: Finding, count: number) {
       ticks,
       weekly: true as const,
       rows: slots.map((s, i) => {
-        const pos = parts[i].day
+        const positions = parts[i].days ?? [parts[i].day]
         return {
           n: s.n,
           caption: s.caption,
           spans: [] as { x: number; width: number }[],
           dots: [
-            { x: (pos + 0.5) / 7 },
-            ...(parts[i].end > day ? [{ x: (((pos + 1) % 7) + 0.5) / 7 }] : []),
-          ],
+            ...new Set(positions.flatMap(pos => [pos, ...(parts[i].end > day ? [(pos + 1) % 7] : [])])),
+          ].map(pos => ({ x: (pos + 0.5) / 7 })),
         }
       }),
     }

@@ -75,7 +75,8 @@ export class ResearchService {
     const row = this.db.prepare('SELECT auto,body FROM research WHERE space=?').get(sid)
     const value: Research = { ...initial(), ...JSON.parse(String(row?.body || '{}')) }
     const auto = String(row?.auto || '')
-    const old = value.rev && (this.projects.store.get(sid).rev !== value.rev || value.stamp !== day())
+    const old =
+      value.rev && (this.projects.store.get(sid).rev !== value.rev || value.stamp !== this.projects.today())
     if (old) {
       value.status = '已过时'
       value.message = '资料或日期有变化，旧研判已退出当前结果。'
@@ -287,9 +288,9 @@ export class ResearchService {
           c.segments +
           ' 段，' +
           (phase.result?.links.length ?? 0) +
-          ' 条线索通过引文校验。' +
+          ' 条待核线索通过检查，模型解释不直接计分。' +
           (c.pending ? c.phase + '还剩 ' + c.pending + ' 批，需手动授权。' : '当前计划已完成。') +
-          (phase.result?.rejected ? '另有 ' + phase.result.rejected + ' 条未通过。' : '')
+          (phase.result?.rejected ? '另有 ' + phase.result.rejected + ' 条可在「退回核对」查看原因。' : '')
         this.put(sid, { ...phase, status: '已完成', message })
       } catch {
         if (!signal.signal.aborted && !this.closed)

@@ -102,7 +102,9 @@ export function globalGraph(p: Snapshot, findings: Finding[], focus: string) {
   const related = findings
     .flatMap(f => {
       if (!f.anchors.length) return []
-      const ids = ancestorsByRow.filter(t => f.subjects.some(id => t.ids.has(id))).map(t => t.id)
+      const ids = ancestorsByRow
+        .filter(t => f.subjects.some(id => t.ids.has(id)) || f.possibleSubjects?.includes(t.id))
+        .map(t => t.id)
       if (!ids.length || (ids.length === 1 && f.priority < 80)) return []
       return [{ f, ids, score: f.priority + Math.min(3, ids.length) * 9 + (ids.includes(focus) ? 6 : 0) }]
     })

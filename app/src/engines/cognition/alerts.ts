@@ -51,7 +51,12 @@ export function alerts(a: Analysis): Finding[] {
   // Paused candidates never move back into the shortlist without a user decision.
   for (const row of a.rows
     .filter(
-      r => r.paused && r.verdict === '可比较' && r.pros.length && (!a.leader || r.lo >= a.leader.lo - 1e-7),
+      r =>
+        r.paused &&
+        !r.entity.pause &&
+        r.verdict === '可比较' &&
+        r.pros.length &&
+        (!a.leader || r.lo >= a.leader.lo - 1e-7),
     )
     .slice(0, 6)) {
     items.push({

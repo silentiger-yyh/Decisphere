@@ -2,7 +2,15 @@ import { setImmediate as release } from 'node:timers/promises'
 import { unique, referenced } from '../../../core/model.ts'
 import { cite } from '../relations.ts'
 import type { Finding } from '../relations.ts'
-import { critical, dependent, uncertain, overlap, inconsistentScope, correction } from './conditions.ts'
+import {
+  critical,
+  dependent,
+  uncertain,
+  overlap,
+  scheduled,
+  inconsistentScope,
+  correction,
+} from './conditions.ts'
 import { edgeKey, comparable } from './corpus.ts'
 import type { Corpus, Pair, Segment } from './corpus.ts'
 
@@ -43,7 +51,7 @@ function describe(segments: Segment[], links: Pair[]): Trail {
     !!scope || parts.some(uncertain) || segments.some(x => ['传闻', '推断'].includes(x.doc.nature))
   const hasNeed = parts.some(dependent),
     hasChange = parts.some(critical)
-  const time = overlap(parts.length > 2 ? [parts[0], parts.at(-1)!] : parts)
+  const time = overlap(scheduled(parts).map(p => p.text))
   const hasSemantics = links.some(p => p.kind === '语义')
   const bridge = segments.length > 2
   const clear = !uncertainSource && !hasSemantics

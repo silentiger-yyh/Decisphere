@@ -1,6 +1,8 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -14,6 +16,79 @@ namespace Decisphere
 {
     internal sealed class Endpoint
     {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr attributes,
+                                                        uint mode, uint flags, IntPtr template);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern uint GetFinalPathNameByHandle(SafeFileHandle handle, StringBuilder path,
+                                                            uint length, uint flags);
+        private static string ActualPath(string name)
+        {
+            var dir = new DirectoryInfo(Path.GetFullPath(name));
+            while (dir != null && !dir.Exists)
+                dir = dir.Parent;
+            if (dir == null)
+                throw new NoticeException("无法核对写入目录，请重新选择。");
+            using (var file = CreateFile(dir.FullName, 0, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero))
+            {
+                var output = new StringBuilder(32768);
+                if (file.IsInvalid)
+                    throw new NoticeException("无法核对目录位置，请检查访问权限。");
+                var n = GetFinalPathNameByHandle(file, output, (uint)output.Capacity, 0);
+                if (n == 0 || n >= output.Capacity)
+                    throw new NoticeException("无法核对目录位置，请检查访问权限。");
+                var value = output.ToString();
+                if (value.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+                    return @"\\" + value.Substring(8);
+                return value.StartsWith(@"\\?\", StringComparison.Ordinal) ? value.Substring(4) : value;
+            }
+        }
+        internal static bool InsideRepository(string path)
+        {
+            return GitAncestor(path) || GitAncestor(ActualPath(path));
+        }
+        // Save through a new sibling. Never write through links on an existing export.
+        internal static void SavePrivateBytes(string name, byte[] data)
+        {
+            var parent = Path.GetDirectoryName(Path.GetFullPath(name));
+            if (InsideRepository(parent))
+                throw new NoticeException("个人资料不能保存到 Git 工作区。");
+            var temp = Path.Combine(parent, ".decisphere-" + Guid.NewGuid().ToString("N") + ".tmp");
+            bool created = false;
+            try
+            {
+                using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    created = true;
+                    file.Write(data, 0, data.Length);
+                }
+                if (File.Exists(name))
+                {
+                    if ((File.GetAttributes(name) & FileAttributes.ReparsePoint) != 0)
+                        throw new NoticeException("目标是文件链接，请选择新的独立文件。");
+                    File.Replace(temp, name, null);
+                }
+                else
+                    File.Move(temp, name);
+            }
+            finally
+            {
+                if (created && File.Exists(temp))
+                    File.Delete(temp);
+            }
+        }
+
+        private static bool GitAncestor(string path)
+        {
+            for (var dir = new DirectoryInfo(Path.GetFullPath(path)); dir != null; dir = dir.Parent)
+            {
+                var git = Path.Combine(dir.FullName, ".git");
+                if (File.Exists(git) || Directory.Exists(git))
+                    return true;
+            }
+            return false;
+        }
+
         public string Url { get; set; }
         public string Token { get; set; }
         public bool Remote
@@ -57,6 +132,10 @@ namespace Decisphere
         }
         public void Store()
         {
+            if (InsideRepository(DirectoryName) &&
+                !(DirectoryName.EndsWith(@"\app\.devdata\desktop-v2", StringComparison.OrdinalIgnoreCase) &&
+                  (File.Exists(FileName) || File.Exists(Path.Combine(DirectoryName, "decisions.sqlite")))))
+                throw new InvalidOperationException("请在 Git 工作区外保存连接配置。");
             Directory.CreateDirectory(DirectoryName);
             if (!Remote)
             {
@@ -81,6 +160,7 @@ namespace Decisphere
         private HttpClient client;
         internal Endpoint Endpoint { get; private set; }
         internal string Space { get; set; }
+        internal bool SupportsHypotheses { get; private set; }
         internal int Revision { get; set; }
         internal bool Remote
         {
@@ -162,9 +242,10 @@ namespace Decisphere
                     throw new NoticeException("服务协议不匹配，需要择境 2.x 后端。");
                 Version serviceVersion;
                 if (!Version.TryParse(hi.Obj("data").S("version"), out serviceVersion) ||
-                    serviceVersion < new Version(2, 1))
+                    serviceVersion < new Version(2, 2))
                     throw new NoticeException(
-                        "全库发现需要择境 2.1 或更新的分析服务。请升级后端，或切回本机服务。");
+                        "本版核实推演与判断回看需要择境 2.2 或更新的分析服务。请升级后端，或切回本机服务。");
+                session.SupportsHypotheses = hi.Obj("data").B("supportsHypotheses");
                 return session;
             }
             catch

@@ -1,5 +1,6 @@
 import { analyze, reasonInactive, utility, passes } from './engine.ts'
 import type { Analysis, Cell, Row } from './engine.ts'
+import { sameUnknown } from './information.ts'
 import { day, unique } from './model.ts'
 import type { Scenario, State, Metric } from './model.ts'
 
@@ -14,7 +15,7 @@ export function minimalRelaxations(a: Analysis): Relaxation[] {
     return true
   }
   for (const row of a.visible) {
-    if (row.pending.length || !row.blocked.length) continue
+    if (row.pending.length || !row.blocked.length || row.blocked.some(c => c.val === null)) continue
     const deltas = new Map(row.blocked.map(c => [c.metric.key, Math.abs(c.metric.limit! - c.val!)]))
     const smaller = frontier.find(f => le(f.deltas, deltas))
     if (smaller) {
@@ -43,15 +44,7 @@ export function paired(a: Row, b: Row) {
   for (const c of a.cells) {
     const d = b.cells.find(t => t.metric.key === c.metric.key)
     if (!d || !c.weight) continue
-    if (
-      c.val === null &&
-      d.val === null &&
-      c.weight === d.weight &&
-      c.used.length > 0 &&
-      c.used.every(t => t.claim.tree) &&
-      c.used.length === d.used.length &&
-      c.used.every(t => d.used.some(q => q.doc.id === t.doc.id && q.claim === t.claim))
-    ) {
+    if (sameUnknown(c, d)) {
       tied.push(c.metric.key)
       continue
     }

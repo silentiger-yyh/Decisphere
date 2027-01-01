@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { once } from 'node:events'
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict'
 import { Store } from '../src/backend/persistence/storage.ts'
 import { newDoc, asState } from '../src/core/model.ts'
 
-const data = mkdtempSync(resolve('.work/migration-'))
+const data = mkdtempSync(resolve(tmpdir(), 'migration-'))
 const file = join(data, 'decisions.sqlite')
 const snapshots = join(data, '迁移前备份')
 const cwd = resolve(process.env.BACKEND_EXE_DIR || '.work/stagev2/择境/程序')

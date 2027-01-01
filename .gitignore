@@ -15,6 +15,19 @@ app/.devdata/
 *.p12
 *.pem
 *.key
+*.dpapi
+*.dpapi.*.tmp
+*.sqlite3-*
+*.decisphere.*
+*.backup
+*.ndjson
+*.jsonl
+*.parquet
+*.arrow
+*.safetensors
+*.onnx
+*.7z
+*.rar
 
 # 采集原件、分析清单、运行库和个人空间备份只留在本地。
 房源研究/

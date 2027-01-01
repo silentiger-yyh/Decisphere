@@ -3,9 +3,13 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { verifyExample, verifyStage } from './privacy.ts'
 
 if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('只能在 Windows x64 构建。')
 const source = path.resolve('.work/stagev2/择境')
+const built = JSON.parse(fs.readFileSync(path.join(source, '../manifest.json'), 'utf8'))
+verifyStage(source, built)
+verifyExample(path.join(source, '程序/corpus.json'))
 const folder = fs.mkdtempSync(path.resolve('.work/release-'))
 const shell = path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe')
 const compress = [
@@ -17,7 +21,14 @@ const digest = filename => createHash('sha256').update(fs.readFileSync(filename)
 const files = fs
   .readdirSync(source, { recursive: true })
   .filter(f => fs.lstatSync(path.join(source, f)).isFile())
-const desktopOnly = ['启动择境.exe', '体验万条案例.exe', '使用说明.md', '全库关联研究.md', '关联发现.png']
+const desktopOnly = [
+  '启动择境.exe',
+  '体验万条案例.exe',
+  '使用说明.md',
+  '全库关联研究.md',
+  '自主指标与假设验证.md',
+  '关联发现.png',
+]
 const whitelist = new Set([...desktopOnly, '启动后端.exe', '独立服务.md'])
 const baseFiles = new Set([
   'node.exe',
@@ -55,7 +66,9 @@ for (const label of ['择境', '择境-独立后端']) {
     const copy = path.join(tree, file)
     fs.mkdirSync(path.dirname(copy), { recursive: true })
     fs.copyFileSync(path.join(source, file), copy)
-    entries.push(digest(copy) + '  ' + file.split(path.sep).join('/'))
+    const rel = file.split(path.sep).join('/')
+    assert.equal(digest(copy), built[rel], '打包时文件发生变化。')
+    entries.push(built[rel] + '  ' + rel)
   }
   fs.writeFileSync(path.join(tree, '校验清单.sha256'), entries.sort().join('\n') + '\n')
   const zip = label + '-Windows-x64.zip'

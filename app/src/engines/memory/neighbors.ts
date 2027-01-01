@@ -9,6 +9,8 @@ export type Neighbors = {
 }
 export type Comparison = Neighbors & { pairs: number; computed: number }
 export interface Matrix {
+  // Optimized kernels may sum normalized products in a shape-dependent order.
+  refine?: boolean
   // The right hand vectors are transposed once per tile.
   compare(left: Float32Array[], right: Float32Array[]): Promise<Float32Array>
   close?(): Promise<void>
@@ -92,6 +94,7 @@ export async function nearest(
     }
     if (lost) {
       rows.ids.fill(-1, i * width, (i + 1) * width)
+      rows.scores.fill(0, i * width, (i + 1) * width)
       rebuild.push(i)
     } else retained.push(i)
   }
@@ -111,12 +114,23 @@ export async function nearest(
         const u = order[a + i]
         for (let j = Math.max(0, a + i - b + 1); j < right.length; j++) {
           const v = order[b + j]
-          // Quantize to the numerical resolution appropriate to recall, for
-          // reproducibility between SIMD and scalar kernels.
-          const score = Math.round(scores[i * right.length + j] * 100000)
-          if (!Number.isFinite(score)) throw Error('相似度有误')
-          offer(rows, u, v, score)
-          if (added[u] || b + j < rebuild.length) offer(rows, v, u, score)
+          const raw = scores[i * right.length + j]
+          if (!Number.isFinite(raw)) throw Error('相似度有误')
+          const both = !!added[u] || b + j < rebuild.length
+          const leftEnd = (u + 1) * width - 1,
+            rightEnd = (v + 1) * width - 1
+          // Only refine possible top-k entries. A 0.0001 guard exceeds the
+          // float32 accumulation error for the 512-dimensional unit vectors.
+          // The scalar reduction order is identical for edits and a fresh run.
+          const near =
+            rows.ids[leftEnd] < 0 ||
+            rows.scores[leftEnd] <= raw * 100000 + 10 ||
+            (both && (rows.ids[rightEnd] < 0 || rows.scores[rightEnd] <= raw * 100000 + 10))
+          if (near) {
+            const score = Math.round((matrix.refine ? Math.fround(dot(left[i], right[j])) : raw) * 100000)
+            offer(rows, u, v, score)
+            if (both) offer(rows, v, u, score)
+          }
           rows.computed++
         }
       }

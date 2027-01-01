@@ -1,7 +1,9 @@
 import { resolver } from '../../core/identity.ts'
-import { suggestNames, aliasIndex, mentions } from '../../core/extract.ts'
+import { ordinaryPhrase, suggestNames, aliasIndex, mentions } from '../../core/extract.ts'
 import { hasLocationConflict, isLevel } from '../../core/model.ts'
 import type { Evidence, Entity, Kind, State } from '../../core/model.ts'
+import { hasListingMeasures } from './subject.ts'
+import { recordOwners } from './record-owner.ts'
 import { observe } from './observe.ts'
 
 type Name = { name: string; kind: Kind }
@@ -38,7 +40,7 @@ function proposedNames(text: string, city: string) {
   for (const m of text.matchAll(
     /(?:^|[\s，：。；,：:「【])([\p{L}\d·]{2,8}(?:花园|公馆|家园|雅苑|华府|新城|小区|湾|庭|苑|里|公寓|名邸|水岸))(?=[东西南北]门|[一二三四五六七八九]期|实测|工作日|地库|靠|旁|物业|的|附近|晚上|今天|早上|到|[：:\s，。])/gu,
   ))
-    add(m[1], '小区')
+    if (!ordinaryPhrase(m[1])) add(m[1], '小区')
   return names
 }
 
@@ -59,12 +61,19 @@ function inputLines(text: string) {
 // Pass 1 constructs an identity vocabulary for the entire batch. Pass 2 links
 // measurements only when an address or an explicitly selected subject is unambiguous.
 export function ingest(state: State, input: Evidence[]) {
+  const items = recordOwners(state)
+  const forms = new Map<string, Evidence>()
   const vocabulary = new Map<string, Name>()
   const lines = new Map<string, string[]>()
   const excluded = new Set<string>()
   for (const d of input) {
     if (d.inactiveAt || d.check === '已否定' || hasLocationConflict(d.text, state.profile.city)) {
       excluded.add(d.id)
+      continue
+    }
+    const form = items.read(d)
+    if (form) {
+      forms.set(d.id, form)
       continue
     }
     const parts = inputLines(d.text)
@@ -76,20 +85,24 @@ export function ingest(state: State, input: Evidence[]) {
       }
     }
   }
-  for (const e of state.entities)
+  const expanded = items.created.length
+    ? { ...state, entities: [...state.entities, ...items.created.filter(e => e.kind === '小区')] }
+    : state
+  for (const e of expanded.entities)
     if (e.kind === '小区' || e.kind === '板块') vocabulary.set(e.name, { name: e.name, kind: e.kind })
-  const present = new Set(state.entities.map(e => e.name))
+  const present = new Set(expanded.entities.map(e => e.name))
   const names = Array.from(vocabulary.values()).filter(({ name }) => {
     if (present.has(name) || name.endsWith('小区') || name.endsWith('花园')) return true
     for (let i = 1; i < name.length - 2; i++) if (vocabulary.has(name.slice(i))) return false
     return true
   })
-  const { guess, proposals } = resolver(state, names)
-  const existing = aliasIndex(state.entities)
-  const known = new Map(state.entities.map(e => [e.id, e]))
+  const { guess, proposals } = resolver(expanded, names)
+  const existing = aliasIndex(expanded.entities)
+  const known = new Map(expanded.entities.map(e => [e.id, e]))
   const accepted = new Set<string>()
   const docs = input.map(d => {
     if (excluded.has(d.id) || !d.text.trim()) return d
+    if (forms.has(d.id)) return forms.get(d.id)!
     const targets = new Set(d.targets),
       claims = [...d.claims]
     const explicit = d.targets.map(id => known.get(id)).filter((v): v is Entity => !!v && isLevel(v.kind))
@@ -105,6 +118,9 @@ export function ingest(state: State, input: Evidence[]) {
           if (!known.get(id)?.generated && !/异地|同名|跨/.test(found.reason)) targets.add(id)
         continue
       }
+      // A lower-level offer cannot donate its measurements (or an inferred
+      // location as its identity) to a neighbourhood guessed from another column.
+      if (primary.kind !== '房源' && hasListingMeasures(line)) continue
       accepted.add(primary.id)
       for (const e of found.chain) accepted.add(e.id)
       targets.add(primary.id)
@@ -131,5 +147,5 @@ export function ingest(state: State, input: Evidence[]) {
     return { ...d, targets: [...targets], claims }
   })
   const entities = proposals.filter(n => accepted.has(n.id)).map(e => ({ ...e, generated: true }))
-  return { docs, entities, excluded: [...excluded] }
+  return { docs, entities: [...items.created, ...entities], excluded: [...excluded] }
 }

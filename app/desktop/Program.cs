@@ -9,8 +9,8 @@ using System.Text;
 
 [assembly:AssemblyTitle("择境 Decisphere")]
 [assembly:AssemblyProduct("择境 · 长期决策工作台")]
-[assembly:AssemblyVersion("2.1.0.0")]
-[assembly:AssemblyFileVersion("2.1.0.0")]
+[assembly:AssemblyVersion("2.2.0.0")]
+[assembly:AssemblyFileVersion("2.2.0.0")]
 
 namespace Decisphere
 {
@@ -49,7 +49,7 @@ namespace Decisphere
                 Environment.SetEnvironmentVariable(
                     "DECISPHERE_DATA",
                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                 "Decisphere-Demo-2.1"));
+                                 "Decisphere-Demo-2.2"));
             bool first;
             using (var mutex = new Mutex(true,
                                          Verifying  ? "Local\\Decisphere.Test." + Guid.NewGuid()
@@ -61,8 +61,8 @@ namespace Decisphere
                 {
                     MessageBox.Show(Showcase ? "万条体验窗口已打开，可在任务栏切换。"
                                              : "已有择境桌面正在使用个人资料。请先关闭原窗口，或打开同目录下" +
-                                               "的「体验万条案例.exe」独立体验新版。",
-                                    "择境 2.1");
+                                                   "的「体验万条案例.exe」独立体验新版。",
+                                    "择境 2.2");
                     return 1;
                 }
                 try

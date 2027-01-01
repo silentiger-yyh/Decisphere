@@ -1,4 +1,5 @@
 import { timeBand, markedQuote } from './time-band.ts'
+import { studies, displayStudy } from './investigations.ts'
 import { z } from 'zod'
 import type { Projects } from '../application/project.ts'
 import type { ResearchService } from '../application/research.ts'
@@ -24,6 +25,7 @@ const query = z.object({
       '暂未连接',
       '未归组且无路径',
       '模型研判',
+      '退回核对',
       '概念联系',
       '尚未送读',
       '已送读',
@@ -56,6 +58,7 @@ export function discoveryView(projects: Projects, space: string, research: Resea
   }
   if (!atlas) return { ...base, ready: false }
   const { stats, corpus, graph } = atlas
+  const tests = studies(p, atlas, result)
   const coverage = research.coverage(space)
   const sourceStatus = doc ? coverage?.source(doc, traceOffset) : undefined
   const models = result?.links ?? []
@@ -71,6 +74,7 @@ export function discoveryView(projects: Projects, space: string, research: Resea
     '暂未连接',
     '未归组且无路径',
     '模型研判',
+    '退回核对',
     '概念联系',
     '尚未送读',
     '已送读',
@@ -125,6 +129,26 @@ export function discoveryView(projects: Projects, space: string, research: Resea
     }
     return rounds.flat()
   }
+  // Keep refused hypotheses inspectable, separate from the accepted graph,
+  // retrieval evidence and indicator proposals.
+  const reviews = (result?.reviews ?? [])
+    .filter(
+      r =>
+        (!doc || r.anchors.some(a => a.doc === doc)) &&
+        (!q || test(r.title) || test(r.reason) || r.anchors.some(a => test(a.quote))),
+    )
+    .map(
+      (r): Finding => ({
+        title: '未采纳 · ' + r.title,
+        type: '模型研判',
+        method: r.stage + '校验未通过',
+        body: r.reason,
+        subjects: [],
+        anchors: r.anchors,
+        priority: 0,
+        action: '请核对原文。该提议不会参与关系推断或评分。',
+      }),
+    )
   const candidates: Record<string, (Trail | Finding | Thread | string)[]> = {
     全部: [...diverse(routes), ...extra, ...clusters, ...diverse(direct)],
     多步路径: diverse(routes),
@@ -139,6 +163,7 @@ export function discoveryView(projects: Projects, space: string, research: Resea
     暂未连接: loose,
     未归组且无路径: atlas.uncovered.filter(within),
     模型研判: extra,
+    退回核对: reviews,
   }
   const selected = topic
     ? (group?.ids ?? []).filter(i => !q || test(corpus.all[i].text) || test(corpus.all[i].doc.title))
@@ -192,12 +217,20 @@ export function discoveryView(projects: Projects, space: string, research: Resea
     const via = trail?.via ?? []
     const caption = thread
       ? thread.chains + ' 条来源链  ·  ' + thread.ids.length + ' 段原文'
-      : finding.anchors
-          .map(a => p.lookup.get(a.doc)?.title ?? a.subject)
-          .slice(0, 2)
-          .join('  ·  ')
+      : finding.support
+        ? finding.support.status +
+          ' · ' +
+          finding.support.origins +
+          ' 条来源链 · ' +
+          finding.anchors.length +
+          ' 处引文'
+        : [...new Set(finding.anchors.map(a => a.doc))]
+            .slice(0, 2)
+            .map(id => p.lookup.get(id)?.title ?? '原文')
+            .join('  ·  ')
     return {
       ...finding,
+      study: displayStudy(p, tests.byLink.get(trail ?? finding)),
       caption,
       topic: thread?.label,
       members: thread?.ids.length,
@@ -219,7 +252,7 @@ export function discoveryView(projects: Projects, space: string, research: Resea
           start: thread
             ? corpus.all[thread.examples[i]].start
             : !trail || i >= trail.ids.length
-              ? d.text.indexOf(a.quote)
+              ? (a.start ?? d.text.indexOf(a.quote))
               : corpus.all[trail.ids[i]].start + corpus.all[trail.ids[i]].text.indexOf(a.quote),
         }
       }),
@@ -257,6 +290,8 @@ export function discoveryView(projects: Projects, space: string, research: Resea
         meter('已送读', totals.delivered, totals.segments),
         meter('有概念引文', totals.annotated, totals.segments),
         meter('已跨批复核', totals.reviewed, totals.segments),
+        meter('主动配对复核', totals.paired, totals.segments),
+        meter('整组共同引用', totals.together, totals.segments),
         meter('全部段落已读', totals.docs, totals.eligible, '份'),
         meter('被结论引用', totals.cited, totals.eligible, '份'),
       ]

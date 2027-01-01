@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -17,11 +18,28 @@ namespace Decisphere
         {
             var host = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
             var frame = await session.Read("graph", new { focus = focus });
-            RenderGraph(host, frame);
+            RenderGraph(host, frame, new List<Tuple<J, string>>());
             return host;
         }
-        private void RenderGraph(ContentControl host, J frame)
+        private void RenderGraph(ContentControl host, J frame, List<Tuple<J, string>> history,
+                                 string selectedId = "")
         {
+            focus = frame.S("focus");
+            string selectedObject = focus;
+            Action remember = () =>
+            {
+                history.Add(Tuple.Create(frame, selectedId));
+                if (history.Count > 16)
+                    history.RemoveAt(0);
+            };
+            Func<string, string, string, Task> open = async (destination, id, metric) =>
+            {
+                var next = await session.Read(
+                    "graph", new { view = destination, focus = id,
+                                   axes = metric == "" ? frame.Strings("axes").ToArray() : new[] { metric } });
+                remember();
+                RenderGraph(host, next, history);
+            };
             var canvas =
                 new Canvas { Width = 950, Height = 596, ClipToBounds = true, Background = Ink("#FFFFFF") };
             var view = new Viewbox { Child = canvas, Stretch = Stretch.Uniform,
@@ -38,14 +56,22 @@ namespace Decisphere
             Func<string, Task> rotate = async command =>
             {
                 int ticket = ++serial;
+                bool switching = (string)pick.SelectedItem != frame.S("view");
                 var next = await session.Read(
                     "graph", new { view = pick.SelectedItem as string,
-                                   focus = Selected(target) == "" ? frame.S("focus") : Selected(target),
+                                   focus = switching                ? selectedObject
+                                           : Selected(target) == "" ? frame.S("focus")
+                                                                    : Selected(target),
                                    yaw = frame.D("yaw"), pitch = frame.D("pitch"), zoom = frame.D("zoom"),
                                    rotate = command,
                                    axes = axes.Select(c => Selected(c)).Where(t => t != "").ToArray() });
                 if (ticket == serial)
-                    RenderGraph(host, next);
+                {
+                    bool moved = switching || next.S("focus") != frame.S("focus");
+                    if (moved)
+                        remember();
+                    RenderGraph(host, next, history, moved ? "" : selectedId);
+                }
             };
             var controls =
                 Col("150 * a", RightGap(pick), RightGap(target, 12),
@@ -114,7 +140,7 @@ namespace Decisphere
                                        yaw = frame.D("yaw"), pitch = frame.D("pitch"), zoom = frame.D("zoom"),
                                        axes = frame.Strings("axes").ToArray(),
                                        drag = new { x = from.X, y = from.Y, endX = to.X, endY = to.Y } });
-                    RenderGraph(host, next);
+                    RenderGraph(host, next, history, selectedId);
                 }
                 catch (Exception ex)
                 {
@@ -131,6 +157,11 @@ namespace Decisphere
                     info.Content = Copy("没有可显示的坐标或关联。请补充对象、证据或经纬度。");
                     return;
                 }
+                selectedId = node.S("id");
+                selectedObject =
+                    node.S("action") == "detail" || node.S("action") == "entity" || node.S("action") == "focus"
+                        ? node.S("target")
+                        : frame.S("focus");
                 var adjacent = node.Strings("neighbors");
                 foreach (UIElement el in canvas.Children)
                 {
@@ -164,15 +195,8 @@ namespace Decisphere
                 if (action == "doc")
                     about.Children.Add(MarginOf(Btn("打开原文", () => Source(key), "main", "doc"), 0, 14));
                 if (action == "focus")
-                    about.Children.Add(MarginOf(Btn("以此为中心",
-                                                    async () =>
-                                                    {
-                                                        var next =
-                                                            await session.Read("graph", new { focus = key });
-                                                        RenderGraph(host, next);
-                                                    },
-                                                    "main"),
-                                                0, 14));
+                    about.Children.Add(
+                        MarginOf(Btn("以此为中心", () => open("认知关联", key, ""), "main"), 0, 14));
                 if (action == "detail" || action == "entity" || action == "focus")
                     about.Children.Add(MarginOf(Btn("追溯影响", () => TraceObject(key), "link"), 0, 10));
                 if (action == "entity" || action == "focus")
@@ -187,6 +211,32 @@ namespace Decisphere
                 }
                 if (node.S("doc") != "" && action != "doc")
                     about.Children.Add(MarginOf(Btn("查看引用", () => Source(node.S("doc")), "link"), 0, 10));
+                foreach (var row in node.Rows("linked"))
+                {
+                    var link = row;
+                    var links = H();
+                    if (link.B("geo"))
+                        links.Children.Add(Btn("地图", () => open("地理位置", link.S("id"), ""), "link"));
+                    if (link.B("history"))
+                        links.Children.Add(
+                            Btn("时间", () => open("时间演变", link.S("id"), link.S("metric")), "link"));
+                    if (frame.S("view") != "认知关联" || frame.S("focus") != link.S("id"))
+                        links.Children.Add(Btn("关系", () => open("认知关联", link.S("id"), ""), "link"));
+                    about.Children.Add(MarginOf(Rule(), 0, 11, 0, 9));
+                    if (action == "detail" && key == link.S("id"))
+                        about.Children.Add(Below(Text("位置与时间", 13, Dark, true), 6));
+                    else
+                    {
+                        var caption = Text(link.S("name") + "   " + link.S("score"), 13, Main, true, true);
+                        caption.ToolTip = "查看评分依据";
+                        about.Children.Add(Hit(caption, () => Detail(link.S("id")), 0, 4));
+                        about.Children.Add(Copy(link.S("relation") + "   ·   " + link.S("evidence"), 12.5));
+                    }
+                    about.Children.Add(Copy(link.S("where") + "   ·   " + link.S("when"), 12));
+                    about.Children.Add(links);
+                }
+                if (node.N("others") > 0)
+                    about.Children.Add(Copy("另有关联候选 " + node.S("others") + " 个，可切换关注对象。", 12));
                 info.Content = about;
             };
             foreach (var line in frame.Rows("lines"))
@@ -248,7 +298,9 @@ namespace Decisphere
                 canvas.Children.Add(card);
             }
             var nodes = frame.Rows("nodes");
-            select(nodes.FirstOrDefault(n => n.B("preselect")) ?? nodes.FirstOrDefault());
+            select(nodes.FirstOrDefault(n => n.S("id") == selectedId) ??
+                   nodes.FirstOrDefault(n => n.B("preselect")) ??
+                   (frame.S("focusNote") == "" ? nodes.FirstOrDefault() : null));
             var legend = H();
             foreach (var k in frame.Rows("legend"))
             {
@@ -258,7 +310,20 @@ namespace Decisphere
             var canvasArea = Box(
                 V(view, MarginOf(Col("* a", legend, Text(frame.S("count"), 11.5, "#7787A2")), 13, 3, 13, 13)),
                 "#FFFFFF", 5, 12, Clear);
+            if (history.Count > 0)
+                pane.Children.Add(Below(Btn("返回上一视角",
+                                            () =>
+                                            {
+                                                var previous = history[history.Count - 1];
+                                                history.RemoveAt(history.Count - 1);
+                                                RenderGraph(host, previous.Item1, history, previous.Item2);
+                                                return Done();
+                                            },
+                                            "link", "left"),
+                                        7));
             pane.Children.Add(Below(controls, 14));
+            if (frame.S("focusNote") != "")
+                pane.Children.Add(Below(Note(frame.S("focusNote"), "gold")));
             if (pick.Text == "指标空间")
                 pane.Children.Add(Below(Col("* * *", RightGap(axes[0]), RightGap(axes[1]), axes[2])));
             if (pick.Text == "时间演变")

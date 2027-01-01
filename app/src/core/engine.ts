@@ -1,5 +1,9 @@
+import { incompatibleRole, truncatedUnit } from './measurement.ts'
 import { ancestors, day, days, fmt, isLevel, referenced, scoreText, unique } from './model.ts'
 import type { Claim, Entity, Evidence, Metric, Scenario, State, Level } from './model.ts'
+import { groupSources } from './lineage.ts'
+import { supportsRooms } from './housing.ts'
+import { verificationScope } from './information.ts'
 
 export type Flag = '初判' | '确定' | '假设' | '冲突' | '待核' | '过期' | '缺失' | '不适用'
 export type Gate = '通过' | '待核' | '拦截'
@@ -8,6 +12,7 @@ export type Cell = {
   metric: Metric
   flag: Flag
   val: number | null
+  ceiling?: number
   gate: Gate
   weight: number
   score: number | null
@@ -41,49 +46,8 @@ export type Row = {
   rank: number
 }
 export type Analysis = ReturnType<typeof analyze>
-export type Grouping = { group: Map<string, string>; members: Map<string, string[]> }
-export function groupSources(docs: Evidence[], includeInactive = false): Grouping {
-  // Union content and declared lineage. A repost and its upstream source represent one chain.
-  const parent = new Map<string, string>()
-  const tags = new Map<string, string>()
-  function root(x: string): string {
-    let y = x
-    while (parent.get(y) && parent.get(y) !== y) y = parent.get(y)!
-    if (y !== x) parent.set(x, y)
-    return y
-  }
-  for (const d of docs) {
-    parent.set(d.id, d.id)
-    if (d.inactiveAt && !includeInactive) continue
-    const norm = d.text
-      .normalize('NFKC')
-      .toLowerCase()
-      .replace(/^(?:【转发】|转发[:：]|转载[:：]|转自[:：])\s*/, '')
-      .replace(/\s+/g, '')
-    const keys: string[] = []
-    if (norm.length >= 8) keys.push('text:' + norm)
-    if (d.origin.trim()) keys.push('source:' + d.origin.trim().toLowerCase())
-    if (d.url) keys.push('url:' + d.url.split('#')[0])
-    d.files.forEach(f => {
-      if (!f.container || !d.origin.trim()) keys.push('file:' + f.hash)
-    })
-    if (!keys.length) keys.push('short:' + d.source + ':' + norm + ':' + d.date)
-    for (const k of keys) {
-      const other = tags.get(k)
-      if (other) parent.set(root(d.id), root(other))
-      else tags.set(k, d.id)
-    }
-  }
-  const group = new Map<string, string>(),
-    members = new Map<string, string[]>()
-  for (const d of docs) {
-    const k = root(d.id)
-    group.set(d.id, k)
-    if (!members.has(k)) members.set(k, [])
-    members.get(k)!.push(d.id)
-  }
-  return { group, members }
-}
+export { groupSources } from './lineage.ts'
+export type { Grouping } from './lineage.ts'
 export function segment(m: Metric, v: number) {
   if (m.half === undefined) return { start: m.worst, end: m.ideal, base: 0, rise: 100 }
   const high = m.ideal > m.worst ? v >= m.half : v <= m.half
@@ -107,7 +71,8 @@ export const passes = (m: Metric, v: number) =>
   m.limit === null || (m.ideal > m.worst ? v >= m.limit : v <= m.limit)
 export const bound = (m: Metric) =>
   m.limit === null ? '无硬限制' : (m.ideal > m.worst ? '≥' : '≤') + fmt(m.limit, 3) + m.unit
-export const valueLabel = (c: Cell) => (c.val === null ? c.flag : fmt(c.val, 3) + c.unit)
+export const valueLabel = (c: Cell) =>
+  c.ceiling !== undefined ? '至多 ' + c.ceiling + c.unit : c.val === null ? c.flag : fmt(c.val, 3) + c.unit
 export const metricKey = (id: string, key: string) => id + '\n' + key
 export function claimCheck(d: Evidence, c: Claim) {
   return d.check === '已否定' ? '已否定' : (c.check ?? d.check)
@@ -130,6 +95,11 @@ export function reasonInactive(d: Evidence, asOf: string, c?: Claim) {
     const date = claimDate(d, c),
       end = c.until ?? d.until
     if (date && date > asOf) return '尚未生效'
+    if (c.key === 'buildingAge' && date && days(asOf, date) >= 365) return '已过房龄复核期'
+    if (['builtYear', 'handoverYear'].includes(c.key) && c.value > Number(asOf.slice(0, 4)))
+      return '年份尚未到达'
+    if (c.key === 'bed' && (c.ai || c.extraction) && !supportsRooms(c.aiQuote || c.quote, 'bed', c.value))
+      return '原句未明确独立卧室数量，请单独核实'
     if (end && end < asOf) return '已过有效期'
     return ''
   }
@@ -193,10 +163,13 @@ export function measurementMethod(c: Claim) {
       '，排序取中位数' +
       (c.scopeFrom ? '。时段来自来源名称「' + c.scopeFrom + '」' : '')
     )
+  if (c.ai === '新增' && c.extraction === '原句') return '模型定位对象，同句原文补录'
   return c.ai ? '模型从原文抽取' : c.extraction ? '按原句提取' : '记录值'
 }
 export function isGrounded(r: RecordRef) {
   const { claim: c, doc: d } = r
+  if (c.ai && incompatibleRole(c.quote || c.aiQuote || '', c.label, c.unit, c.value)) return false
+  if (c.key.startsWith('field_') && truncatedUnit(c.aiQuote || c.quote, c.value, c.unit)) return false
   if (c.extraction) return !!c.quote && d.text.includes(c.quote)
   return !!d.ai && !!c.ai && !!c.aiQuote && d.text.includes(c.aiQuote)
 }
@@ -386,7 +359,8 @@ export function analyze(
     m => m.enabled && m.levels.includes(level) && (m.weight > 0 || m.limit !== null),
   )
   const weight = metrics.reduce((a, m) => a + m.weight, 0)
-  const { group, members } = groupSources(s.docs)
+  const lineage = groupSources(s.docs)
+  const { group, members } = lineage
   const excluded = new Set((sc?.muted ?? []).map(k => group.get(k) || k)),
     plans = new Set(sc?.plans ?? [])
   const index = new Map<string, RecordRef[]>(),
@@ -411,7 +385,57 @@ export function analyze(
         ? refs.map(r => ({ ...r, autoScope: true }))
         : refs
     })
-    return evaluate(m, w, records, asOf, plans, excluded, sc?.estimate)
+    const cell = evaluate(m, w, records, asOf, plans, excluded, sc?.estimate)
+    if (m.key !== 'bed' || e.kind !== '房源' || cell.flag === '假设') return cell
+    const totals = index.get(metricKey(e.id, 'bedrooms')) ?? []
+    if (!totals.length) {
+      if (!cell.used.length) {
+        const hints = ['layoutRooms', 'possibleRooms']
+          .flatMap(k => index.get(metricKey(e.id, k)) ?? [])
+          .filter(r => !excluded.has(r.origin) && !reasonInactive(r.doc, asOf, r.claim))
+        if (hints.length)
+          return {
+            ...cell,
+            reason: '仅有标称或改造户型，不能确认现有独立卧室数。请核对平面图与现场。',
+            refs: [...cell.refs, ...hints.map(r => ({ ...r, skip: '户型口径不同，仅作线索' }))],
+          }
+      }
+      return cell
+    }
+    const total = evaluate({ ...m, key: 'bedrooms' }, 0, totals, asOf, plans, excluded, sc?.estimate)
+    if (total.val === null || cell.flag === '冲突') return cell
+    const refs = [...cell.refs, ...total.refs]
+    const used = [...cell.used, ...total.used]
+    if (cell.val !== null) {
+      if (cell.val <= total.val) return cell
+      return {
+        ...cell,
+        refs,
+        used,
+        val: null,
+        score: null,
+        flag: '冲突' as const,
+        lo: 0,
+        hi: w * 100,
+        gate: m.limit === null ? ('通过' as const) : ('待核' as const),
+        reason: '独立卧室数超过了所述卧室总数，请核实房号、日期或改造情况。',
+      }
+    }
+    const blocked = m.ideal > m.worst && m.limit !== null && total.val < m.limit
+    return {
+      ...cell,
+      refs,
+      used,
+      ceiling: total.val,
+      flag: total.flag === '初判' ? ('初判' as const) : ('待核' as const),
+      hi: m.ideal > m.worst ? Math.min(cell.hi, w * utility(m, total.val)) : cell.hi,
+      gate: blocked ? ('拦截' as const) : cell.gate,
+      reason:
+        '原文所述卧室共 ' +
+        total.val +
+        ' 间。独立卧室不会更多。' +
+        (blocked ? '达不到最低要求。' : '仍需核实几间可独立使用。'),
+    }
   }
   function assess(e: Entity): Row {
     const cells = metrics.map(m => examine(e, m, weight ? m.weight / weight : 0))
@@ -505,39 +529,8 @@ export function analyze(
     .map(r => r.entity.id)
     .sort()
     .join('|')
-  const contenders = leader
-    ? visible.filter(r => r.rank !== 1 && r.gate !== '拦截' && r.hi + 1e-7 >= leader.lo)
-    : []
-  const otherMax = leader ? Math.max(-1, ...ready.slice(1).map(r => r.hi)) : -1
-  const robust = !!leader && ready.length > 1 && leader.lo > otherMax + 1e-7
-  const tasks = visible
-    .flatMap(r =>
-      r.blocked.length
-        ? []
-        : r.gaps.map(c => {
-            const mayChange = !leader || r === leader || r.hi + 1e-7 >= leader.lo
-            const strength =
-              (mayChange ? 400 : 0) +
-              (c.gate === '待核' ? 200 : 0) +
-              (c.flag === '冲突' ? 50 : 0) +
-              100 * c.weight
-            return {
-              r,
-              c,
-              mayChange,
-              strength,
-              action:
-                c.flag === '冲突'
-                  ? '核对不同口径'
-                  : c.flag === '过期'
-                    ? '更新已过期资料'
-                    : c.flag === '待核'
-                      ? '核实原始资料'
-                      : '补充同口径数据',
-            }
-          }),
-    )
-    .sort((a, b) => b.strength - a.strength)
+  const { tasks, contenders } = verificationScope(visible, leader, weight)
+  const robust = !!leader && ready.length > 1 && !tie && contenders.length === 0
   return {
     level,
     asOf,
@@ -548,6 +541,7 @@ export function analyze(
     byEntity,
     group,
     members,
+    lineage,
     excluded,
     plans,
     rows,
@@ -591,19 +585,32 @@ export function differences(a: Row, b: Row) {
     })
     .sort((x, y) => Math.max(Math.abs(y.lo), Math.abs(y.hi)) - Math.max(Math.abs(x.lo), Math.abs(x.hi)))
 }
+// Intersection of two utility lines, with all other weights scaled
+// proportionally. Endpoints are ties only, not reversals.
+export function tieShare(totalDifference: number, c: Cell, d: Cell) {
+  if (c.score === null || d.score === null || !c.weight || c.weight >= 1) return
+  const diff = c.score - d.score
+  const rest = (totalDifference - c.lo + d.lo) / (1 - c.weight)
+  if (Math.abs(diff - rest) < 1e-8) return
+  const share = -rest / (diff - rest)
+  if (share <= 0 || share >= 1) return
+  return { share, firstWinsAbove: diff > rest }
+}
 export function crossover(a: Row, b: Row) {
   // Vary only one normalized share; all remaining weights retain their ratios.
   if (a.gate !== '通过' || b.gate !== '通过' || a.lo !== a.hi || b.lo !== b.hi) return []
   return differences(a, b)
     .flatMap(({ a: c, b: d }) => {
-      if (c.score === null || d.score === null || !c.weight || c.weight >= 1) return []
-      const diff = c.score - d.score,
-        rest = (a.lo - b.lo - c.lo + d.lo) / (1 - c.weight)
-      if (Math.abs(diff - rest) < 1e-8) return []
-      const share = -rest / (diff - rest)
-      if (share <= 1e-6 || share >= 1 - 1e-6) return []
+      const point = tieShare(a.lo - b.lo, c, d)
+      if (!point || point.share <= 1e-6 || point.share >= 1 - 1e-6) return []
+      const { share } = point
       return [
-        { metric: c.metric, share, current: c.weight, winner: diff > rest ? a.entity.name : b.entity.name },
+        {
+          metric: c.metric,
+          share,
+          current: c.weight,
+          winner: point.firstWinsAbove ? a.entity.name : b.entity.name,
+        },
       ]
     })
     .sort((x, y) => Math.abs(x.share - x.current) - Math.abs(y.share - y.current))

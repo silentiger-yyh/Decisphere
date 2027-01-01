@@ -4,44 +4,78 @@ const describe = (min: number) =>
   String(Math.floor(min / 60) % 24).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0')
 export interface Window {
   day: number
+  days?: number[]
   start: number
   end: number
   label: string
 }
-// Deliberately conservative. A point or one range with an explicit weekday is
-// usable. Unparsed recurrences and dates cannot become hard day/time claims.
-export function windowOf(text: string): Window | undefined {
-  const days = [...text.matchAll(weekday)]
+// Calendar dates, exceptions and unsupported recurrences cannot be reduced
+// to a weekly rule. Mask only validated HH:mm stamps before checking dates.
+export function windowOf(source: string): Window | undefined {
+  const text = source.normalize('NFKC')
   const stamps = [...text.matchAll(time)]
+  const rest = text.replace(time, '@')
   if (
-    days.length !== 1 ||
     stamps.length > 2 ||
-    /工作日|节假|除外|例外|除了|预计|听说|可能|传言|下周|上周|本周|这周|周末|隔周|单双周|\d月|\d年|\d-\d|(?:星期|周)[一二三四五六日天][、到至和或与\-~～]/.test(
-      text,
+    /工作日|节假|调休|除外|例外|除了|预计|听说|可能|传言|下周|上周|本周|这周|隔周|单双周|单周|双周|\d月|\d年|\d[./\-—–]\d|\d:|:\d|\d点|\d时|约@|大约|前后|最晚|不晚于|不早于|早于|晚于|截至|之前|之后|以后|以前|左右|开放至|不含|临时|仅限本/.test(
+      rest,
     )
   )
     return
-  const day = '一二三四五六日'.indexOf(days[0][1].replace('天', '日'))
-  const label = '周' + '一二三四五六日'[day]
-  if (!stamps.length) return { day, start: 0, end: 1440, label }
+  const name = '一二三四五六日'
+  const toDay = (s: string) => name.indexOf(s.replace('天', '日'))
+  const range =
+    /(?:每)?(?:星期|礼拜|周)([一二三四五六天日])\s*(?:到|至|[-—–~～])\s*(?:星期|礼拜|周)?([一二三四五六天日])/
+  const span = text.match(range)
+  const weekly = /每?周末/.test(text)
+  const days = [...text.matchAll(weekday)]
+  let calendar: number[] = []
+  if (span) {
+    if (
+      weekly ||
+      [...text.replace(range, '').matchAll(weekday)].length ||
+      /[、和或与][一二三四五六天日]/.test(text)
+    )
+      return
+    const from = toDay(span[1]),
+      to = toDay(span[2])
+    if (from >= to) return
+    calendar = Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  } else if (weekly && !days.length) calendar = [5, 6]
+  else if (
+    !weekly &&
+    days.length === 1 &&
+    !/(?:星期|礼拜|周)[一二三四五六日天]\s*[、到至和或与\-—–~～]/.test(text)
+  )
+    calendar = [toDay(days[0][1])]
+  else return
+  const day = calendar[0]
+  const label = weekly ? '周末' : '周' + name[day] + (span ? '至周' + name[calendar.at(-1)!] : '')
+  const schedule = { day, days: calendar }
+  if (!stamps.length) return { ...schedule, start: 0, end: 1440, label }
   if (
     stamps.length === 2 &&
-    !/^\s*(?:到|至|[-—~～])\s*$/.test(text.slice(stamps[0].index! + stamps[0][0].length, stamps[1].index))
+    !/^\s*(?:到|至|[-—–~～])\s*(?:次日\s*)?$/.test(
+      text.slice(stamps[0].index! + stamps[0][0].length, stamps[1].index),
+    )
   )
     return
   if (
-    /^(?:前|后|开始|起|结束|截止|上下|才)/.test(
+    /^(?:前|后|开始|起|结束|截止|上下|才|至|到|[-—–~～])/.test(
       text.slice(stamps.at(-1)!.index! + stamps.at(-1)![0].length).trim(),
-    ) ||
-    /最晚|不晚于|不早于|早于|晚于|截至|之前|之后|以后|以前|左右|开放至/.test(text)
+    )
   )
     return
   const minute = (s: RegExpMatchArray) => Number(s[1]) * 60 + Number(s[2])
   const start = minute(stamps[0]),
     end = stamps.length === 1 ? start + 1 : minute(stamps[1])
-  if (end === start) return
+  if (
+    end === start ||
+    (text.includes('次日') && (end > start || !/(?:到|至|[-—–~～])\s*次日\s*@/.test(rest)))
+  )
+    return
   return {
-    day,
+    ...schedule,
     start,
     end: end < start ? end + 1440 : end,
     label:
@@ -51,22 +85,37 @@ export function windowOf(text: string): Window | undefined {
       (stamps.length === 2 ? '–' + (end < start ? '次日' : '') + describe(end) : ''),
   }
 }
+// A timeless bridge (e.g. which lift a walkway depends on) adds no
+// weekly restriction. An explicit but ambiguous middle schedule blocks inference.
+export function scheduled(inputs: string[]) {
+  return inputs
+    .map((text, i) => ({ text, n: i + 1 }))
+    .filter(
+      ({ text, n }) =>
+        n === 1 ||
+        n === inputs.length ||
+        /周[一二三四五六日天末]|星期|礼拜|工作日|假日|节假|调休|隔天|例外|除外|\d(?:月|日|年|点|时|[:：]\d)|\d{4}[-./]\d/.test(
+          text.normalize('NFKC'),
+        ),
+    )
+}
 export function overlap(inputs: string[]) {
   const periods = inputs.map(windowOf).filter((w): w is Window => !!w)
-  if (periods.length < 2)
+  if (periods.length < 2 || periods.length !== inputs.length)
     return { classification: '未知' as const, explanation: '时段或适用范围尚不完整。' }
   const week = 7 * 1440
   let windows = [[0, week]]
   for (const p of periods) {
-    const from = p.day * 1440 + p.start,
-      to = p.day * 1440 + p.end
-    const sections =
-      to > week
+    const sections = (p.days ?? [p.day]).flatMap(day => {
+      const from = day * 1440 + p.start,
+        to = day * 1440 + p.end
+      return to > week
         ? [
             [from, week],
             [0, to - week],
           ]
         : [[from, to]]
+    })
     windows = windows.flatMap(([a, b]) =>
       sections.map(([x, y]) => [Math.max(a, x), Math.min(b, y)]).filter(([x, y]) => x < y),
     )

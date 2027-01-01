@@ -1,11 +1,25 @@
 import { claimCheck, claimDate, claimNature, isGrounded, reasonInactive } from '../../core/engine.ts'
-import { aiIdeas } from '../../core/intelligence.ts'
+import { descriptiveOnly } from '../../core/housing.ts'
+import { aiIdeas } from '../../core/topics.ts'
+import { directionFor } from './preference.ts'
+import { definition } from '../../core/fields.ts'
 import { fmt, makeMetric, isLevel, levels, unique, days } from '../../core/model.ts'
 import type { Claim, Entity, Evidence, Level, Metric, State, AiIdea } from '../../core/model.ts'
 import type { Analysis } from '../../core/engine.ts'
 
-export type Anchor = { doc: string; quote: string; subject: string; role: string; date: string }
+export type Anchor = {
+  start?: number
+  end?: number
+  alignment?: '原句' | '空白差异'
+  sourceKey?: string
+  doc: string
+  quote: string
+  subject: string
+  role: string
+  date: string
+}
 export type Candidate = {
+  coverage?: { observed: number; total: number; conflicts: number; minimum: number }
   metric: Metric
   direction: AiIdea['direction']
   rationale: string
@@ -24,55 +38,6 @@ export type Candidate = {
 }
 type Sample = { claim: Claim; doc: Evidence; entity: Entity; chain: string }
 
-function directionFor(
-  label: string,
-  unit: string,
-  old?: Metric,
-  idea?: ReturnType<typeof aiIdeas>[number],
-): [AiIdea['direction'], string] {
-  if (old && old.enabled && (old.weight || old.limit !== null))
-    return [old.ideal > old.worst ? '越高越好' : '越低越好', '沿用你的家庭规则']
-  if (label.endsWith('样本占比')) {
-    const event = label
-      .split(' · ')
-      .at(-1)!
-      .replace(/样本占比$/, '')
-    if (
-      /并非|未发生|未出现|没有|并不|避免|取消|减少|改善|恢复|不再|未见|无故障|无积水|不拥堵|不迟到/.test(
-        event,
-      )
-    )
-      return ['先调查', '需要先确认否定词和事件含义']
-    if (
-      /失灵|故障|无法|迟到|晚点|延误|绕行|积水|停运|排队|无车位|没车位|堵车|淹水|超时|中断|停水|停电|被拒|漏水|超标|失败/.test(
-        event,
-      )
-    )
-      return ['越低越好', '将受阻的观测占比视为负担，仅比较本次样本']
-    if (/成功|按时到达|准时到达|顺利通行|一次通过/.test(event))
-      return ['越高越好', '将顺利完成的观测占比视为收益，仅比较本次样本']
-    return ['先调查', '请确认该事件对家庭的意义']
-  }
-  if (
-    /成本|开支|支出|费用|物业费|噪音|噪声|等候|等电梯|等待|排队|延误|超标|通勤|绕行|积水|停电|停水|故障|拥堵|投诉|漏水|渗水|停运|拥挤|迟到|耗时|维修费|延迟|污染|空置|漏雨|过街次数|风险/.test(
-      label,
-    )
-  )
-    return ['越低越好', '把时间、支出或干扰视为负担，方向可调整']
-  if (
-    ['分钟', '小时', '秒'].includes(unit) &&
-    /^(?:(?:周末|节假日|早上|早高峰|晚高峰|平峰|上午|下午|晚上|夜间|自驾|地铁|公交|走路|骑行|步行)*(?:到|去)|步行|骑行)|站口到|步行到|换乘|接送|接驳|走到|乘车|返家|回家/.test(
-      label,
-    )
-  )
-    return ['越低越好', '同起止口径下，较短的行程更省时间']
-  if (/日照|采光|绿化率|可用率|覆盖率|成功率|建筑面积|套内面积|使用面积|满足率|净高/.test(label))
-    return ['越高越好', '把可用空间、采光或可用性视为收益，方向可调整']
-  if (idea?.direction && idea.direction !== '先调查' && !old)
-    return [idea.direction, '模型提出的方向，采用前请核对']
-  return ['先调查', '现有资料无法推断你偏好的方向']
-}
-
 function usable(s: State, a: Analysis) {
   const groups = new Map<string, Sample[]>()
   const metrics = new Map(s.profile.metrics.map(m => [m.key, m]))
@@ -81,7 +46,7 @@ function usable(s: State, a: Analysis) {
     for (const c of d.claims) {
       const e = a.entities.get(c.target)
       const ref = { doc: d, claim: c, origin: a.group.get(d.id)!, skip: '' }
-      const m = metrics.get(c.key),
+      const m = metrics.get(c.key) ?? definition(c.key),
         date = claimDate(d, c)
       if (
         !e ||
@@ -95,7 +60,11 @@ function usable(s: State, a: Analysis) {
         claimNature(d, c) !== '事实'
       )
         continue
-      if (m && (m.unit !== c.unit || (m.maxAge && days(a.asOf, date) > m.maxAge))) continue
+      if (
+        m &&
+        (!m.levels.includes(e.kind) || m.unit !== c.unit || (m.maxAge && days(a.asOf, date) > m.maxAge))
+      )
+        continue
       if (claimCheck(d, c) !== '已核实' && !isGrounded(ref)) continue
       if (!groups.has(c.key)) groups.set(c.key, [])
       groups.get(c.key)!.push({ doc: d, claim: c, entity: e, chain: ref.origin })
@@ -129,7 +98,7 @@ export function discoverIndicators(s: State, analysis: Analysis): Candidate[] {
       unit = old?.unit ?? first.unit
     const adopted = !!old?.enabled && (!!old.weight || old.limit !== null)
     const ai = ideas.get(key)
-    const [direction, rule] = directionFor(label, unit, old, ai)
+    const policy = old ?? definition(key)
     const scope = unique(
       set.flatMap(v =>
         isLevel(v.entity.kind)
@@ -155,7 +124,7 @@ export function discoverIndicators(s: State, analysis: Analysis): Candidate[] {
       fresh: Sample[] = [],
       problems: Sample[] = [],
       replaced: Sample[] = []
-    const latest = old?.latest ?? true
+    const latest = policy?.latest ?? true
     let disputes = 0,
       changes = 0
     for (const bucket of buckets.values()) {
@@ -177,6 +146,7 @@ export function discoverIndicators(s: State, analysis: Analysis): Candidate[] {
       values.push(current[0].claim.value)
       fresh.push(...current)
     }
+    const [direction, rule] = directionFor(key, label, unit, old, ai, fresh)
     const origins = new Set(fresh.map(v => v.chain)).size
     const min = values.reduce((n, v) => Math.min(n, v), Infinity),
       max = values.reduce((n, v) => Math.max(n, v), -Infinity)
@@ -187,19 +157,21 @@ export function discoverIndicators(s: State, analysis: Analysis): Candidate[] {
     const rates = fresh.flatMap(x => (x.claim.frequency ? [x.claim.frequency] : []))
     const hold = rates.some(f => f.total < 5)
       ? '有对象不足 5 次观测，先补同口径记录或明确采用规则'
-      : ['sold', 'quote'].includes(key)
-        ? '报价和成交价只供参考，不能替代购置总成本'
-        : direction === '先调查'
-          ? '先确定方向和偏好'
-          : values.length < 2
-            ? '需要两个可比对象'
-            : origins < 2
-              ? '还缺独立来源'
-              : !diff
-                ? '当前读数相同，不能拉开差距'
-                : old?.enabled === false
-                  ? '你已停用该指标'
-                  : ''
+      : descriptiveOnly.includes(key)
+        ? '请先核实属性口径和适用时间，仅作档案参考，不自动参与试算'
+        : key === 'sold' || (key === 'quote' && direction === '先调查')
+          ? '报价和成交价只供参考，不能替代购置总成本'
+          : direction === '先调查'
+            ? '先确定方向和偏好'
+            : values.length < 2
+              ? '需要两个可比对象'
+              : origins < 2
+                ? '还缺独立来源'
+                : !diff
+                  ? '当前读数相同，不能拉开差距'
+                  : old?.enabled === false
+                    ? '你已停用该指标'
+                    : ''
     const method = set.some(x => x.claim.frequency)
       ? '事件次数 ÷ 同一活动总次数 × 100%'
       : set.some(x => x.claim.samples)
@@ -226,7 +198,7 @@ export function discoverIndicators(s: State, analysis: Analysis): Candidate[] {
       : makeMetric(key, label, unit, ascending ? high : low, ascending ? low : high, 10, {
           levels: scope,
           latest,
-          maxAge: old?.maxAge || 0,
+          maxAge: policy?.maxAge || 0,
           desc: method + '。' + question,
           personal: old?.personal ?? false,
           commute: old?.commute ?? false,

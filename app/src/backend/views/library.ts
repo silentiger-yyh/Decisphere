@@ -193,6 +193,7 @@ export function sourceView(projects: Projects, sid: string, args: unknown) {
     text: d.text,
     source: d.source,
     origin: d.origin,
+    independent: d.independent || '',
     tags: d.tags.join('、'),
     nature: d.nature,
     channel: d.channel,
@@ -215,6 +216,29 @@ export function sourceView(projects: Projects, sid: string, args: unknown) {
     summary: d.ai?.summary || '',
     effects: rev ? [] : effects.slice(0, 14),
     chain: chain.length,
+    lineage: {
+      label: seen.suspected.has(seen.group.get(id)!)
+        ? '含疑似转载'
+        : chain.length > 1
+          ? '同一来源链'
+          : d.independent
+            ? '本人确认独立核实'
+            : d.channel === '实地考察'
+              ? '现场记录'
+              : '来源独立性未知',
+      note:
+        (seen.reasons.get(id) ?? []).join('、') ||
+        d.independent ||
+        '未发现直接的同源证据，仍可能共用上游。',
+      links: chain
+        .filter(k => k !== id)
+        .slice(0, 4)
+        .map(k => ({ id: k, title: p.lookup.get(k)?.title, role: (seen.reasons.get(k) ?? []).join('、') })),
+      warning:
+        chain.length > 1
+          ? '按整条来源链保守计数。保留各条原文和相反读数，资料库也包含已停用的历史版本。'
+          : '',
+    },
     plans: a.nodes.filter(e => e.kind === '规划').map(e => ({ id: e.id, name: e.name })),
     keys: p.s.profile.metrics.map(m => ({ id: m.key, name: m.label + ' (' + m.unit + ')' })),
     edited: !!rev,
@@ -231,6 +255,7 @@ export function entityView(p: Snapshot, raw: unknown) {
     parent: e?.parent || '',
     status: e?.status || '比较中',
     note: e?.note || '',
+    pauseReason: e?.pause?.why || '',
     lat: e?.point?.lat ?? '',
     lon: e?.point?.lon ?? '',
     aliases: e?.aliases.join('、') || '',

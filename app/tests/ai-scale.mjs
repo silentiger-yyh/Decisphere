@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Store } from '../src/backend/persistence/storage.ts'
 import { IntelligenceQueue } from '../src/backend/ai/ai-queue.ts'
 import { newDoc, day, asState } from '../src/core/model.ts'
-import { estimate } from '../src/core/intelligence.ts'
+import { estimate } from '../src/engines/decision/estimate.ts'
 import { analyze } from '../src/core/engine.ts'
 const db = new Store(':memory:', false)
 const sid = db.newSpace('武汉市', '虚构批次', true, 380)

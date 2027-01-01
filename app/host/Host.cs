@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Collections.Generic;
 
 [assembly:AssemblyTitle("择境 · 独立分析服务")]
-[assembly:AssemblyVersion("2.1.0.0")]
+[assembly:AssemblyVersion("2.2.0.0")]
 
 namespace Decisphere.Host
 {
@@ -42,7 +42,7 @@ namespace Decisphere.Host
         }
         private static void Help()
         {
-            Console.WriteLine("择境 2.1  独立分析服务   Windows x64");
+            Console.WriteLine("择境 2.2  独立分析服务   Windows x64");
             Console.WriteLine("启动后端.exe  [--listen 127.0.0.1]  [--port 18420]  [--data 目录]");
             Console.WriteLine("其他设备连接时请指定  --listen 绑定地址 --cert 证书链.pem --key 私钥.pem");
             Console.WriteLine("令牌可在启动时输入或由进程环境 DECISPHERE_SERVER_TOKEN 提供。");

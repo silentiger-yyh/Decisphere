@@ -97,6 +97,15 @@ namespace Decisphere
                                            "right"));
                 if (!c.Rows("references").Any())
                     extra.Children.Add(Below(Copy("还没有可追溯到这个对象的材料。"), 10));
+                foreach (var item in c.Rows("inspiration"))
+                {
+                    var origin = item;
+                    if (origin.S("doc") != "")
+                        extra.Children.Add(
+                            Btn(origin.S("caption"), () => Source(origin.S("doc"), version), "link", "right"));
+                }
+                if (version == 0 && scenario == null && c.B("canMeasure"))
+                    extra.Children.Add(Below(Btn("记录实测", () => Measure(cell.S("key"), id), "link", "add")));
                 extra.Visibility = problem && !expanded ? Visibility.Visible : Visibility.Collapsed;
                 expanded |= problem;
                 body.Children.Add(Rule());

@@ -40,20 +40,24 @@ export async function preparePlan(
   const partial = reviewRead && pages.length > 0
   const pending = partial ? [] : pages.slice()
   let cross: CrossPlan | undefined
+  let planReused = false
   const planCross = async () => {
     if (cross || pending.length) return
     const primaries = history.filter(b => b.phase === '通读')
     const token = digest(
       context,
-      'routes.6',
+      'routes.11',
+      projects.memory.status(space).model,
       primaries.map(b => b.id),
       atlas?.stats.unique,
       atlas?.stats.routes,
     )
     cross = ledger.lookup(space, token)
+    planReused = !!cross
     if (!cross) {
       const index = concepts(primaries)
       let semantic
+      let problem = ''
       try {
         if (primaries.length > 1)
           semantic = await projects.discovery?.compareConcepts(
@@ -61,14 +65,21 @@ export async function preparePlan(
             [...index.keys()],
             current,
             primaries,
+            space,
           )
       } catch {
-        // Lexical concepts, local paths and interleaving remain available.
+        problem = '当前概念语义检索中断，仍按原文线索和已有路径配对。下轮将重试。'
       }
       if (!current()) throw Error('资料已变化')
       const pairs = recombine(list, atlas, primaries, index, semantic)
-      cross = { ...pairs, batches: pairs.batches.map(b => b.items.map(u => u.id)), semantic: !!semantic }
-      ledger.cache(space, token, cross)
+      cross = {
+        ...pairs,
+        batches: pairs.batches.map(b => b.items.map(u => u.id)),
+        semantic: !!semantic,
+        work: semantic?.work,
+        problem,
+      }
+      if (!problem) ledger.cache(space, token, cross)
     }
     const done = new Set(history.map(b => b.id))
     for (const keys of cross.batches) {
@@ -93,9 +104,7 @@ export async function preparePlan(
       page.phase === '交叉复核' ? (cross?.routes.filter(t => t.ids.every(id => keys.has(id))) ?? []) : []
     for (const link of parsed.result.links) {
       const matched = new Set(link.anchors.map(a => a.doc))
-      const cited = causes.filter(
-        t => t.ids.filter(id => matched.has(list.units.get(id)?.doc.id ?? '')).length >= 2,
-      )
+      const cited = causes.filter(t => t.ids.every(id => matched.has(list.units.get(id)?.doc.id ?? '')))
       const why = [...new Set(cited.map(v => v.why))].join('、')
       link.method = page.phase + (why ? ' · ' + why : '')
     }
@@ -104,6 +113,7 @@ export async function preparePlan(
       phase: page.phase,
       keys: page.items.map(u => u.id),
       facets: parsed.facets.map(f => ({ ...f, source: page.items[Number(f.source.slice(1)) - 1].id })),
+      ...(page.phase === '交叉复核' ? { routes: causes } : {}),
       result: parsed.result,
       usage,
       date: day(),
@@ -141,6 +151,9 @@ export async function preparePlan(
         reasons: cross?.reasons,
         paired: cross?.paired,
         semantic: cross?.semantic,
+        work: cross?.work,
+        problem: cross?.problem,
+        planReused,
       },
     }
   }
@@ -151,7 +164,9 @@ export async function preparePlan(
     if (b.phase === '交叉复核') {
       for (const r of cross?.routes ?? []) {
         if (r.ids.every(id => keys.has(id)))
-          matches.push(r.why + '   ' + r.ids.map(id => keys.get(id)).join(' · '))
+          matches.push(
+            r.why + (r.basis ? ' · ' + r.basis : '') + '   ' + r.ids.map(id => keys.get(id)).join(' · '),
+          )
       }
     } else if (atlas) {
       const matchesById = new Set<string>()

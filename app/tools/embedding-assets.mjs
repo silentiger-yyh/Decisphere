@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
+import { bgeFiles } from '../src/backend/adapters/model-assets.ts'
 import path from 'node:path'
 
 const revision = '08d7186b7de51be7c12444137221ad96825593d6'
 const assets = {
-  'onnx/model_quantized.onnx': '15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc',
-  'tokenizer.json': '48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26',
+  'onnx/model_quantized.onnx': bgeFiles['model_quantized.onnx'],
+  'tokenizer.json': bgeFiles['tokenizer.json'],
 }
 const folder = path.resolve('.work', 'bge-small-zh-v1.5')
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')

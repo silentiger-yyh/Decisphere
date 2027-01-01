@@ -1,4 +1,18 @@
-import { hypothetical, indirect, qualifiedName } from '../../core/meaning.ts'
+import { incompatibleRole, truncatedUnit } from '../../core/measurement.ts'
+import { recordCells } from '../../core/record.ts'
+import { supplement } from '../../engines/cognition/scoped-measures.ts'
+import { nameSurface, windowLocator, type Span } from '../../core/anchors.ts'
+import { seriesMember, statementAt } from '../../core/statement.ts'
+import {
+  availabilityConcern,
+  measurementOwner,
+  localListingToken,
+  localReference,
+  listingScope,
+  localDescription,
+  hasListingMeasures,
+} from '../../engines/cognition/subject.ts'
+import { qualifiedName } from '../../core/meaning.ts'
 import {
   makeClaim,
   newEntity,
@@ -12,7 +26,8 @@ import {
   toItems,
 } from '../../core/model.ts'
 import type { Evidence, Claim, Entity, State, Kind, AiIdea, Item } from '../../core/model.ts'
-import { normUnit } from '../../core/extract.ts'
+import { normUnit, fieldUnit } from '../../core/fields.ts'
+import { countKeys, supportsRooms, timeKeys, excludesFees } from '../../core/housing.ts'
 import { aiField, compact, dropAuto } from '../../core/intelligence.ts'
 import { digest } from './reading.ts'
 import type { Reading } from './reading.ts'
@@ -65,7 +80,9 @@ const quoteUnits = (u: string) =>
   )[u] || [u]
 function checkValue(input: Reading['observations'][number], key: string, target: Entity, unit: string) {
   const { quote: q, value: n } = input
-  if (!quoteUnits(unit).some(u => hasNumber(q, n, u))) return false
+  if (countKeys.includes(key) || timeKeys.includes(key)) {
+    if (!supportsRooms(q, key, n)) return false
+  } else if (!quoteUnits(unit).some(u => hasNumber(q, n, u))) return false
   if (exactKeys.includes(key) && target.kind !== '房源') return false
   if (['cost', 'sold', 'area', 'quote', 'bed'].includes(key) && n <= 0) return false
   if (key === 'bed' && (!Number.isInteger(n) || n > 20)) return false
@@ -83,9 +100,10 @@ function checkValue(input: Reading['observations'][number], key: string, target:
   if (key === 'area' && /套内|使用面积|实用|阳台面积|公摊面积|赠送面积/.test(q) && !/建筑面积|建面/.test(q))
     return false
   if (key === 'area' && /(?:套内|使用面积|实用)[^\d，。]{0,5}$/.test(q.split(String(n))[0])) return false
+  if (key === 'area' && !/建面|建筑面积/.test(q)) return false
   if (
     /(?:不到|不超过|不少于|不低于|至少|约为?|大概|接近|超过|起步|[<>≤≥≈])\s*\d|\d\s*(?:万|万元|分钟|米|秒|平)?\s*[-—–～~至到]\s*\d/.test(
-      q,
+      q.replace(/(?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2}/g, ''),
     )
   )
     return false
@@ -134,8 +152,9 @@ const generic =
 function originScope(q: string, name: string, kind: Kind) {
   const k = nameKey(name),
     t = nameKey(q)
-  if (!k || generic.test(name)) return false
+  if (!k || generic.test(name) || /[|｜\t\r\n]/.test(name)) return false
   if (kind === '房源') {
+    if (/(?:路|街|道|巷|弄|大道|胡同)\s*\d+\s*号?$|\d+\s*号$/.test(name)) return false
     if (/房号未公开|地址不详|房号不详|房号待定|门牌号不明/.test(q)) return false
     const number = k.match(/(\d{3,5})$/)?.[1]
     if (
@@ -146,68 +165,14 @@ function originScope(q: string, name: string, kind: Kind) {
   }
   return t.includes(k) || compact(q).includes(compact(name))
 }
-const datePattern = /((?:19|20)\d{2})\s*(?:年|[./-])\s*(\d{1,2})\s*(?:月|[./-])\s*(\d{1,2})\s*日?(?!\d)/g
-function dateHints(value: string) {
-  return unique(
-    Array.from(value.matchAll(datePattern), m => {
-      const d = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0')
-      const date = new Date(d)
-      return Number.isFinite(date.valueOf()) && date.toISOString().startsWith(d) ? d : 'invalid'
-    }),
-  )
-}
-// Keep the surrounding statement when the proposed quote silently dropped a qualifier.
-function contextFor(text: string, quote: string) {
-  const i = text.indexOf(quote)
-  const before =
-    text
-      .slice(Math.max(0, i - 140), i)
-      .split(/[。！？；;\r\n]/)
-      .at(-1) ?? ''
-  const after = text.slice(i + quote.length, i + quote.length + 95).split(/[。！？；;\r\n]/)[0]
-  return before + quote + (/[。！？；;\r\n]\s*$/.test(quote) ? '' : after)
-}
-function dateOf(text: string, quote: string, context: string) {
-  const dates = dateHints(quote)
-  if (dates.length > 1) return 'invalid'
-  if (dates.length) return dates[0]
-  const fromContext = dateHints(context)
-  if (fromContext.length > 1) return 'invalid'
-  if (fromContext.length) return fromContext[0]
-  const all = dateHints(text)
-  if (
-    all.length === 1 &&
-    /^(?:时间|日期|记录|观测日|看房日)?[\s:：]*((?:19|20)\d{2})(?:年|[./-])/.test(text.trim())
-  )
-    return all[0]
-  return ''
-}
-function listingAllowed(d: Evidence, quote: string, parent: Entity, known: Entity[], parts: number) {
-  if (parts !== 1 || !['小区', '楼栋'].includes(parent.kind) || !grounded(d.text, quote)) return false
-  const body = compact(d.text)
-  const multiple =
-    /均价|每平米|主力户型|一批|另有|另一套|多套|[两二三四五六七八九2-9]套|批量|各户|总套数|历史成交|面积段|起售价|[0-9]{3,5}室/
-  if (multiple.test(body) || known.some(e => e.kind === '房源')) return false
-  if (new Set(known.filter(e => e.kind === '小区').map(e => e.id)).size > 1) return false
-  return (
-    /本套|这套|这一套|房东直售|业主自售|出售一套|在售一套|看中一套|看了一套|有一套|单套出售|房源编号/.test(
-      body,
-    ) &&
-    /(?:挂牌|开价|要价|报价|购置总成本|售价|总价)[^\d]{0,9}\d+(?:\.\d+)?万元?/.test(body) &&
-    /\d+(?:\.\d+)?(?:㎡|平方米|平米|平|m2)|[一二三四五六七八九\d](?:室|房|居)/.test(body)
-  )
-}
 function protectiveNature(
   d: Evidence,
   c: Reading['observations'][number],
-  context: string,
-  observedOn: string,
+  context: NonNullable<ReturnType<typeof statementAt>>,
 ): Claim['nature'] {
   if (d.nature === '传闻' || d.nature === '观点' || d.nature === '推断') return d.nature
-  if (indirect.test(context)) return '传闻'
-  if (c.condition || hypothetical.test(context)) return '推断'
-  if (!observedOn && /去年|前年|曾经|早前|原本|上一版|之前|历史价格|原来|(?:19|20)\d{2}年/.test(context))
-    return '推断'
+  if (context.report) return '传闻'
+  if (c.condition || context.forecast) return '推断'
   if (c.nature === '事实' && d.nature === '体验') return '体验'
   return c.nature
 }
@@ -232,6 +197,7 @@ export function mergeReadings(
     edges = [...d.edges]
   const originalTargets = new Set(referenced(d))
   let omitted = 0
+  const review = new Set<string>()
   for (const { reading: r, text } of parts) {
     if (r.summary.trim()) summary.push(clean(r.summary).slice(0, 380))
     if (foreign) {
@@ -242,7 +208,10 @@ export function mergeReadings(
       const k = clean(raw)
       if (k && k.length < 21 && !d.tags.includes(k) && autoTags.size < 12) autoTags.add(k)
     }
+    const start = d.text.indexOf(text)
+    const locate = windowLocator(d.text, text, d.text.indexOf(text, start + 1) === -1 ? start : undefined)
     const local = new Map<string, Set<Entity>>()
+    const unresolved = new Set<string>()
     function bind(n: string, e: Entity) {
       const key = nameKey(n)
       if (!local.has(key)) local.set(key, new Set())
@@ -251,7 +220,7 @@ export function mergeReadings(
     }
     function resolve(name: string): Entity | undefined {
       const k = nameKey(name)
-      if (!k) return
+      if (!k || unresolved.has(k)) return
       const found = local.get(k)
       if (found?.size) return found.size === 1 ? [...found][0] : undefined
       const matchesKnown = all.filter(
@@ -263,20 +232,120 @@ export function mergeReadings(
     if (d.targets.length) {
       for (const e of all) if (d.targets.includes(e.id)) bind(e.name, e)
     }
-    for (const raw of [...r.nodes].sort((a, b) => depth(a.kind) - depth(b.kind))) {
-      const name = clean(raw.name),
-        k = nameKey(name),
-        parent = resolve(raw.parent)
-      if (name === '本条房源' && raw.kind === '房源') {
+    const sheet =
+      d.targets.length && d.claims.some(c => c.extraction === '原句') && recordCells(d.text)
+        ? all.filter(e => e.kind === '房源' && e.listingDoc === d.id && d.targets.includes(e.id))
+        : []
+    const anchored = sheet.length === 1 ? sheet[0] : undefined
+    if (anchored) bind(localListingToken, anchored)
+    // Distinguish possible identities from tags, facts or years that the
+    // reader incorrectly returned as extra subjects. Never merge two valid
+    // identity proposals. Both still have to survive source-level checks.
+    const mentions = new Map<Reading['nodes'][number], ReturnType<typeof nameSurface>>()
+    for (const n of r.nodes) {
+      if (n.kind !== '小区') continue
+      const excerpt = locate(n.quote.trim() || n.name)
+      if (!excerpt) {
+        if (n.quote.trim()) unresolved.add(nameKey(n.name))
+        continue
+      }
+      const suffix = d.text.slice(excerpt.end, excerpt.end + 30)
+      const cut = nameKey(excerpt.quote).endsWith(nameKey(n.name)) && /^\s*[（(]/.test(suffix)
+      const mention = cut ? ({ kind: 'ambiguous' } as const) : nameSurface(n.name, excerpt.quote)
+      if (mention?.kind === 'ambiguous') unresolved.add(nameKey(n.name))
+      mentions.set(n, mention)
+    }
+    const communities = r.nodes.filter(
+      n =>
+        n.kind === '小区' &&
+        !r.nodes.some(x => x.kind === '小区' && x.name === n.parent) &&
+        mentions.get(n)?.kind !== 'ambiguous' &&
+        (n.quote.trim()
+          ? locate(n.quote) && (mentions.get(n)?.kind === 'surface' || originScope(n.quote, n.name, n.kind))
+          : locate(n.name)),
+    )
+    const scopedSubjects = new Map<Entity, Span>()
+    const proposed = r.nodes.filter(n => {
+      if (n.kind !== '房源') return false
+      if (localReference(n.name, n.parent, localListingToken) || originScope(n.quote, n.name, n.kind))
+        return true
+      return (
+        !!locate(n.quote) &&
+        hasListingMeasures(n.quote) &&
+        communities.some(c => localDescription(clean(n.name), clean(c.name), text))
+      )
+    })
+    for (const node of [...r.nodes].sort((a, b) => depth(a.kind) - depth(b.kind))) {
+      const mention = mentions.get(node)
+      if (mention?.kind === 'ambiguous') {
+        review.add('名称有多个写法或省略了限定内容，需核对上级全称')
+        omitted++
+        continue
+      }
+      if (mention?.kind === 'surface') review.add('按原文完整字段恢复括注，不设跨资料别名')
+      if (mention?.kind === 'partial') review.add('上级称谓只匹配原文栏位的一部分，需核对全称')
+      const name = mention?.kind === 'surface' ? mention.name : clean(node.name),
+        k = nameKey(name)
+      const span = locate(node.quote)
+      // A missing quote can only be restored for a literal, unique parent
+      // name. Never repair a supplied false quotation or an invented address.
+      const literal =
+        !node.quote.trim() && node.kind === '小区' && communities.length === 1 && proposed.length === 1
+          ? locate(name)
+          : undefined
+      const raw = { ...node, quote: span?.quote ?? literal?.quote ?? node.quote }
+      let parent = resolve(raw.parent)
+      if (literal) review.add('上级名称按原文定位，归属仍待核实')
+      const token = localReference(name, raw.parent, localListingToken)
+      if (anchored && raw.kind === '房源') {
+        if (token && (!raw.parent || parent?.id === anchored.parent)) bind(name, anchored)
+        else {
+          omitted++
+          review.add('原表已有单条对象。其他称呼或房号需单独核实')
+        }
+        continue
+      }
+      let provisional = token
+      if (
+        raw.kind === '房源' &&
+        !provisional &&
+        proposed.length === 1 &&
+        proposed.includes(node) &&
+        communities.length === 1 &&
+        span
+      ) {
+        const siteToken = clean(communities[0].name)
+        const site = resolve(siteToken)
+        // A model may use a description as its *local* target token. The
+        // description never becomes a reusable name, identity or alias.
+        if (site?.kind === '小区' && name.startsWith(siteToken) && !originScope(raw.quote, name, '房源')) {
+          if (
+            localDescription(name, siteToken, text) &&
+            (clean(raw.parent) === siteToken ||
+              r.nodes.some(
+                n => n.name === raw.parent && n.kind === '楼栋' && clean(n.parent) === siteToken,
+              ))
+          ) {
+            provisional = true
+            parent = site
+          }
+        }
+      }
+      if (provisional && raw.kind === '房源') {
         const known = unique([...local.values()].flatMap(set => [...set]))
-        if (
-          !parent ||
-          !listingAllowed(d, raw.quote, parent, known, parts.length) ||
-          r.nodes.some(t => t.kind === '房源' && t.name !== '本条房源')
-        ) {
+        const issue = !span
+          ? '对象引文未定位'
+          : proposed.some(t => t.name !== node.name)
+            ? '同一材料另有具名对象'
+            : listingScope(d, raw.quote, parent, known, parts.length)
+        if (!parent || issue) {
+          review.add(issue || '需指定归属')
           omitted++
           continue
         }
+        if (!token) review.add('模型给出描述性名称，未采纳为门牌。仅按原文保留临时记录')
+        const concern = availabilityConcern(d.text)
+        if (concern) review.add(concern)
         let e = all.find(n => n.kind === '房源' && n.parent === parent.id && n.listingDoc === d.id)
         if (!e) {
           const title = parent.name.slice(0, 170) + ' · 房号待核 ' + d.id.slice(-5)
@@ -284,13 +353,17 @@ export function mergeReadings(
           all.push(e)
           added.push(e)
         }
+        if (span) scopedSubjects.set(e, span)
         bind(name, e)
+        if (token) bind(localListingToken, e)
         bind(e.name, e)
         continue
       }
       if (
         !k ||
+        (!span && !literal) ||
         name.length > 135 ||
+        (raw.kind === '楼栋' && /(?:高|低|中|中间|底|顶)(?:楼)?层$/.test(name)) ||
         !grounded(text, raw.quote) ||
         !originScope(raw.quote, name, raw.kind) ||
         targetIds.size >= 160
@@ -344,24 +417,56 @@ export function mergeReadings(
         }
       }
       bind(name, e)
+      if (mention?.kind === 'surface') bind(node.name, e)
       bind(e.name, e)
     }
-    for (const c of r.observations) {
+    for (const raw of r.observations) {
+      const span = locate(raw.quote)
+      if (!span) {
+        review.add('读数引文无法唯一定位，请补全上下文')
+        omitted++
+        continue
+      }
+      const c = { ...raw, quote: span.quote }
       const entity = resolve(c.target),
         plan = resolve(c.condition)
       const u = normUnit(compact(c.unit))
-      const unit = u === 'db' ? 'dB' : u
-      const f = aiField(c.label, unit, s.profile.metrics, c.quote)
+      const f = aiField(c.label, u, s.profile.metrics, c.quote)
+      const unit = fieldUnit(f.key, u)
       const m = s.profile.metrics.find(m => m.key === f.key)
       const convert = unit === '元' && f.unit === '万' && ['cost', 'sold', 'quote'].includes(f.key)
       const value = convert ? c.value / 10000 : c.value
-      const context = contextFor(text, c.quote)
-      const observedOn = dateOf(text, c.quote, context)
+      if (seriesMember(d.text, c.quote, c.value, span.start)) {
+        review.add('多个数字共用单位，需核对各分量的对应关系，暂不录成单值')
+        omitted++
+        continue
+      }
+      const scoped = statementAt(d.text, c.quote, c.value, span.start)
+      if (!scoped || scoped.observed === null || scoped.negative) {
+        review.add(
+          !scoped
+            ? '读数引文未定位'
+            : scoped.negative
+              ? '有否定或更正，需核对原值'
+              : '观测时间有歧义或日期无效',
+        )
+        omitted++
+        continue
+      }
+      if (
+        incompatibleRole(scoped.local, c.label, unit, c.value) ||
+        incompatibleRole(c.quote, c.label, unit, c.value)
+      ) {
+        review.add('局部读数与总量角色不同，请核对原字段')
+        omitted++
+        continue
+      }
+      const context = scoped.sentence,
+        observedOn = scoped.observed
       const repeatedPlace =
         m?.commute &&
         s.profile.metrics.some(v => v.key !== m.key && v.commute && compact(v.place) === compact(m.place))
       if (
-        observedOn === 'invalid' ||
         (d.until && observedOn && observedOn > d.until) ||
         (m?.commute &&
           (!compact(context).includes(compact(m.place)) ||
@@ -375,11 +480,55 @@ export function mergeReadings(
         !unit ||
         unit.length > 24 ||
         (!convert && f.unit !== unit) ||
+        truncatedUnit(scoped.local, c.value, unit) ||
         !checkValue(c, f.key, entity, unit) ||
+        ((countKeys.includes(f.key) || timeKeys.includes(f.key)) &&
+          !supportsRooms(context, f.key, c.value)) ||
+        (f.key === 'cost' && excludesFees(context)) ||
         (c.condition && (!plan || plan.id === entity.id)) ||
         claims.length >= 300
       ) {
         omitted++
+        continue
+      }
+      if (
+        entity.kind === '房源' &&
+        /(?:别的|其他|另一|对面|邻居家的|隔壁)(?:一?套|房源|户型)|(?:小区|项目|楼盘|通用)(?:的)?(?:示意图|样板|户型图)|并非(?:该|这|本)套/.test(
+          scoped.sentence,
+        )
+      ) {
+        review.add('该读数可能属于其他对象或背景示意')
+        omitted++
+        continue
+      }
+      if (scopedSubjects.size) {
+        const reach = measurementOwner(scoped.local, scoped.sentence)
+        const child = scopedSubjects.has(entity)
+        const parent = entity.kind === '小区' || entity.kind === '楼栋'
+        if (
+          (child || parent) &&
+          (reach === 'other' || (child && reach === 'parent') || (parent && reach === 'record'))
+        ) {
+          review.add('读数未能支持所指层级，不在单条记录和上级之间传递')
+          omitted++
+          continue
+        }
+      }
+      if (
+        anchored &&
+        d.claims.some(
+          v =>
+            v.target === anchored.id &&
+            v.extraction === '原句' &&
+            v.unit === f.unit &&
+            v.value === value &&
+            (v.target !== entity.id || v.key !== f.key) &&
+            !!v.quote &&
+            (v.quote.includes(c.quote) || c.quote.includes(v.quote)),
+        )
+      ) {
+        omitted++
+        review.add('同一表格读数已有明确字段和归属，不重复计入另一口径或对象')
         continue
       }
       if (!scopeSafe(c.quote, text, local, entity)) {
@@ -387,7 +536,7 @@ export function mergeReadings(
         continue
       }
       const condition = plan?.id || '',
-        nature = protectiveNature(d, c, context, observedOn)
+        nature = protectiveNature(d, c, scoped)
       const index = claims.findIndex(
         v =>
           v.target === entity.id &&
@@ -424,7 +573,26 @@ export function mergeReadings(
         }),
       )
     }
-    for (const e of r.links) {
+    for (const [e, range] of scopedSubjects) {
+      const reserved = new Set(
+        r.observations
+          .filter(c => c.condition || c.nature !== '事实')
+          .map(c => aiField(c.label, c.unit, s.profile.metrics, c.quote).key),
+      )
+      const extra = supplement(d, e, range, claims, s.profile.metrics, reserved).slice(
+        0,
+        300 - claims.length,
+      )
+      if (extra.length) review.add('按同一条原句补录 ' + extra.length + ' 个读数，仍需核实')
+      claims.push(...extra)
+    }
+    for (const raw of r.links) {
+      const found = locate(raw.quote)
+      if (!found) {
+        omitted++
+        continue
+      }
+      const e = { ...raw, quote: found.quote }
       const from = resolve(e.from),
         to = resolve(e.to),
         condition = resolve(e.condition)
@@ -467,7 +635,13 @@ export function mergeReadings(
         check: '待核实',
       })
     }
-    for (const g of r.ideas) {
+    for (const raw of r.ideas) {
+      const found = locate(raw.quote)
+      if (!found) {
+        omitted++
+        continue
+      }
+      const g = { ...raw, quote: found.quote }
       if (
         !grounded(text, g.quote) ||
         !clean(g.label) ||
@@ -479,7 +653,11 @@ export function mergeReadings(
         continue
       }
       const f = aiField(clean(g.label), g.unit, s.profile.metrics, g.quote)
-      if (ideas.some(i => i.label === f.label && i.unit === f.unit)) continue
+      if (fieldUnit(f.key, g.unit) !== f.unit) {
+        omitted++
+        continue
+      }
+      if (ideas.some(i => i.label === f.label && i.unit === f.unit && i.direction === g.direction)) continue
       ideas.push({
         label: f.label,
         unit: f.unit,
@@ -503,7 +681,10 @@ export function mergeReadings(
       digest: digest(source),
       at: Date.now(),
       model,
-      summary: unique(summary).join('\n').slice(0, 2800) || '暂未找到有直接依据的内容。',
+      ...(review.size ? { review: [...review] } : {}),
+      summary:
+        [...Array.from(review, v => '待核 · ' + v), ...unique(summary)].join('\n').slice(0, 2800) ||
+        '暂未找到有直接依据的内容。',
       ideas,
       targets,
       tags,

@@ -104,6 +104,6 @@ export function movement(previous: Decision, current: Decision) {
   ]
   const note = steps.length
     ? '依次替换日期、资料与对象、评分规则、核实口径。每一步只改一组条件，同时变化时归因受顺序影响。'
-    : '相较上一版，未发现分值、硬门槛或次序变化。'
+    : '两次回算未发现分值、硬门槛或次序变化。'
   return { note, steps }
 }
